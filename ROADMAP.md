@@ -58,14 +58,17 @@ least 80% of the time. Measure v0.5 first for comparison.
 **Done when:** a new project goes from install to a useful answer in under two
 minutes.
 
-**Check demand first:** while building v0.6, watch 5-10 developers use Pinax
-and ask when an agent last gave them wrong-version code. If fewer than half
-have a recent example, do private docs before this.
-
 ## v0.8: What changed
 
 - [ ] Keep page history. The page cache currently overwrites old copies.
 - [ ] Add `pinax diff` and a `what_changed` MCP tool.
+
+## After v0.8: Easier to discover and install
+
+- [ ] Redesign the landing page.
+- [ ] Rework the docs.
+- [ ] Add one prompt to copy into an agent that installs Pinax and connects it,
+      so nobody has to use a terminal.
 
 ## Later, if users ask
 

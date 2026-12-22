@@ -6,7 +6,9 @@ planned next is in the [roadmap](ROADMAP.md).
 
 Each section below is also published as that version's GitHub release notes.
 
-## Unreleased
+## v0.6.2 (22 December 2026)
+
+Agents read just the part of a page that answers the question.
 
 - **Shorter reads:** search results now end with the exact `get_page` call for the best matching section, so agents read that part instead of the whole page.
 - **Repeated headings:** when a page uses the same heading more than once, such as "Request", `get_page` returns every part with that heading instead of only the first.
