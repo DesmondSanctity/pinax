@@ -42,3 +42,11 @@ func TestFindSection_IncludesSubsectionsOnly(t *testing.T) {
 		t.Error("a name with no letters should not match")
 	}
 }
+
+func TestFindSection_ReturnsEveryPartWithTheHeading(t *testing.T) {
+	page := "# API\n\n## Create\n\n### Request\n\nfirst\n\n## Delete\n\nother\n\n### Request\n\nsecond\n"
+	got, ok := FindSection(page, "request")
+	if !ok || got != "### Request\n\nfirst\n\n### Request\n\nsecond" {
+		t.Errorf("got %q, %v", got, ok)
+	}
+}

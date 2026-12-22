@@ -58,25 +58,30 @@ func Sections(markdown string) []Section {
 }
 
 // FindSection returns the Markdown under the named heading, including its
-// subsections. The name matches a heading's text or anchor, ignoring case.
+// subsections. The name matches a heading's text or anchor, ignoring case. When
+// a page repeats the heading, every part under it is returned, in page order.
 func FindSection(markdown, name string) (string, bool) {
 	want := Slug(name)
+	if want == "" {
+		return "", false
+	}
 	sections := Sections(markdown)
-	for i, s := range sections {
-		if s.Heading == "" || want == "" || (Slug(s.Heading) != want && s.Anchor != want) {
+	var b strings.Builder
+	for i := 0; i < len(sections); {
+		s := sections[i]
+		if s.Heading == "" || (Slug(s.Heading) != want && s.Anchor != want) {
+			i++
 			continue
 		}
-		var b strings.Builder
-		for j := i; j < len(sections) && (j == i || sections[j].Level > s.Level); j++ {
-			sub := sections[j]
+		for start := i; i < len(sections) && (i == start || sections[i].Level > s.Level); i++ {
+			sub := sections[i]
 			b.WriteString(strings.Repeat("#", sub.Level) + " " + sub.Heading + "\n\n")
 			if sub.Body != "" {
 				b.WriteString(sub.Body + "\n\n")
 			}
 		}
-		return strings.TrimSpace(b.String()), true
 	}
-	return "", false
+	return strings.TrimSpace(b.String()), b.Len() > 0
 }
 
 // Slug turns heading text into a GitHub-style URL fragment.
