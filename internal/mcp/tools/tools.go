@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -277,8 +278,8 @@ func SearchPagesTool() mcp.Tool {
 		mcp.WithDescription(
 			"Search the full text of documentation pages. Works with questions, "+
 				"error messages, and option or function names. Each hit is a page, "+
-				"with the `heading` and `snippet` of its best matching part: pass "+
-				"both `url` and `heading` to get_page to read just that part. Omit "+
+				"with the `heading` and `snippet` of its best matching part. To read "+
+				"that part, call get_page with the hit's `url` and `heading`. Omit "+
 				"`docs` to search across every indexed site at once — each hit then "+
 				"carries a `docs` field.",
 		),
@@ -321,14 +322,32 @@ func (d *Deps) SearchPages(_ context.Context, req mcp.CallToolRequest) (*mcp.Cal
 	return searchResult(hits, note)
 }
 
-// searchResult returns hits as JSON. A note goes in a content block of its own,
-// so the first block is always just the list.
+// sectionTip gives the exact get_page call for the first hit that names a
+// section, or "" when none does. Agents otherwise tend to read whole pages, even
+// when the hit already says which part answers the question.
+func sectionTip(hits []SearchHit) string {
+	i := slices.IndexFunc(hits, func(h SearchHit) bool { return h.Heading != "" })
+	if i < 0 {
+		return ""
+	}
+	return fmt.Sprintf("Next: read only the matching part, for example get_page with url %q and heading %q. "+
+		"Each hit's `url` and `heading` work the same way. Leave out `heading` only if that part isn't enough.", hits[i].URL, hits[i].Heading)
+}
+
+// searchResult returns hits as JSON. The note and tip go in content blocks of
+// their own, so the first block is always just the list.
 func searchResult(hits []SearchHit, note string) (*mcp.CallToolResult, error) {
 	res, err := jsonResult(hits)
-	if err == nil && note != "" {
+	if err != nil {
+		return nil, err
+	}
+	if note != "" {
 		res.Content = append(res.Content, mcp.NewTextContent(note))
 	}
-	return res, err
+	if tip := sectionTip(hits); tip != "" {
+		res.Content = append(res.Content, mcp.NewTextContent(tip))
+	}
+	return res, nil
 }
 
 // searchOne searches page text when m has a text index, then falls back to
@@ -513,14 +532,14 @@ func (d *Deps) GetSectionPages(_ context.Context, req mcp.CallToolRequest) (*mcp
 func GetPageTool() mcp.Tool {
 	return mcp.NewTool("get_page",
 		mcp.WithDescription(
-			"Fetch and extract the readable content of one documentation page. "+
-				"Stripped of nav/headers/footers/scripts and returned as Markdown. "+
-				"Cached for 24h. Pass the URL exactly as returned by search_pages "+
-				"or list_sections. Pass `heading` to return only that part of a "+
-				"long page.",
+			"Read documentation as Markdown. After search_pages, pass a hit's "+
+				"`url` and `heading` to get only the matching part, which is usually "+
+				"enough and much shorter. Omit `heading` when you need the whole page. "+
+				"Pass the URL exactly as returned by search_pages or list_sections. "+
+				"Cached for 24h.",
 		),
 		mcp.WithString("url", mcp.Required(), mcp.Description("Page URL")),
-		mcp.WithString("heading", mcp.Description("Return only the content under this heading, as given by search_pages. Omit for the whole page.")),
+		mcp.WithString("heading", mcp.Description("The `heading` of a search_pages hit. Returns only that part of the page, with its subsections. Omit for the whole page.")),
 	)
 }
 

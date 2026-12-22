@@ -82,6 +82,9 @@ result in a browser. When a site lists Markdown files, `link` points to the
 normal web page if the site has one. Its fragment is worked out from the
 heading, so on a few sites it opens the top of the page instead.
 
+When a hit has a `heading`, a short tip after the results gives the exact
+`get_page` call for reading just that section.
+
 Omit `docs` to search every loaded manifest in one shot. Results are ranked
 together, not grouped per docs site.
 
@@ -126,7 +129,8 @@ HTML extraction, and returns clean Markdown. The page cache is consulted
 first - entries older than the TTL trigger a refetch.
 
 `heading` is optional. With it, only that section and its subsections are
-returned. If the heading is no longer on the page, you get the whole page
+returned. If the page repeats the heading, you get every section that uses it,
+in page order. If the heading is no longer on the page, you get the whole page
 with a note saying so.
 
 `get_page` is the only tool that hits the network at call time. The

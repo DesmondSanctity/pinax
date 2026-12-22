@@ -570,3 +570,18 @@ func TestPageText_CrossDocSearchRanksBestSiteFirst(t *testing.T) {
 		t.Fatalf("hits = %+v", hits)
 	}
 }
+
+func TestSearchPages_PointsToTheSection(t *testing.T) {
+	tip := func(d *tools.Deps, query string) bool {
+		res := callTool(t, d.SearchPages, "search_pages", map[string]any{"query": query})
+		last, ok := res.Content[len(res.Content)-1].(mcp.TextContent)
+		return ok && len(res.Content) > 1 && strings.Contains(last.Text, `heading "Retry policy"`)
+	}
+	d := textDocs(t, map[string]string{"one": "# Home\n\n## Retry policy\n\nBacks off after a timeout.\n"})
+	if !tip(d, "timeout") {
+		t.Error("a hit with a heading should come with the tip")
+	}
+	if tip(d, "nothing-matches-this") {
+		t.Error("no tip is needed without a heading")
+	}
+}

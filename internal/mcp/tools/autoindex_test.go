@@ -38,14 +38,16 @@ func oldSite(t *testing.T, status int, change func(*manifest.Manifest)) (*tools.
 	return d, &calls
 }
 
-// note returns the text search_pages adds after its list of hits, if any.
+// note returns what search_pages says about indexing after its hits, if anything.
 func note(t *testing.T, d *tools.Deps, query string) string {
 	t.Helper()
 	res := callTool(t, d.SearchPages, "search_pages", map[string]any{"query": query})
-	if len(res.Content) < 2 {
-		return ""
+	for _, c := range res.Content[1:] {
+		if text := c.(mcp.TextContent).Text; strings.HasPrefix(text, "Page text") {
+			return text
+		}
 	}
-	return res.Content[1].(mcp.TextContent).Text
+	return ""
 }
 
 func waitFor(t *testing.T, what string, ok func() bool) {
