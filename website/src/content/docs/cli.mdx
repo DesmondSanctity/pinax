@@ -59,7 +59,7 @@ pinax add <url|catalog-name[@version]> \
 | ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `--name`               | derived | server name; defaults to the host or catalog key                                                                                        |
 | `--exclude`            | none    | repeatable substring filter applied to discovered URLs                                                                                  |
-| `--max-pages`          | none    | index at most N pages; without it, only the link crawl is capped, at 2000                                                               |
+| `--max-pages`          | none    | index at most N pages; without it, only the link crawl is capped, at 2000, and Pinax tells you if it stops there                                                               |
 | `--titles-only`        | off     | don't download page text; search covers titles and URLs only                                                                            |
 | `--concurrency`        | none    | parallel requests; by default 2 for the link crawl and 5 for page text                                                                  |
 | `--no-preflight`       | off     | skip the content density gate (see [Troubleshooting](/docs/troubleshooting))                                                            |
