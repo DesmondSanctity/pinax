@@ -99,12 +99,21 @@ func shouldStrip(n *html.Node) bool {
 	if _, ok := noiseTags[n.Data]; ok {
 		return true
 	}
+	if holdsArticle(n) {
+		return false
+	}
 	for _, a := range n.Attr {
 		if (a.Key == "class" || a.Key == "id" || a.Key == "aria-label") && noiseClassRe.MatchString(a.Val) {
 			return true
 		}
 	}
 	return false
+}
+
+// holdsArticle reports whether n is or contains the page's main content. Its
+// class can describe the layout, as in "has-toc", without n being noise.
+func holdsArticle(n *html.Node) bool {
+	return n.DataAtom == atom.Body || findFirst(n, "main") != nil || findFirst(n, "article") != nil
 }
 
 func pickTitle(doc *html.Node, fallback string) string {

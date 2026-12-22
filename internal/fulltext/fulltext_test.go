@@ -83,7 +83,7 @@ func TestSearch_FindsTextInsidePagesAndItsSection(t *testing.T) {
 		t.Fatalf("got %d hits, want 1: %+v", len(hits), hits)
 	}
 	h := hits[0]
-	if h.URL != s.URL+"/a" || h.Heading != "Limits" || h.Anchor != "limits" || !strings.Contains(h.Snippet, "ERR_QUOTA_EXCEEDED") {
+	if h.URL != s.URL+"/a" || h.Heading != "Limits" || h.Link != s.URL+"/a#limits" || !strings.Contains(h.Snippet, "ERR_QUOTA_EXCEEDED") {
 		t.Errorf("unexpected hit: %+v", h)
 	}
 	if hits := search(t, "throttling request"); len(hits) != 1 {

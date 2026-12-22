@@ -77,8 +77,10 @@ names all work. Each hit is a page, with its best matching heading:
 ]
 ```
 
-`limit` defaults to 20. The `link` fragment is worked out from the heading,
-so on a few sites it opens the top of the page instead.
+`limit` defaults to 20. Pass `url` to `get_page`, and use `link` to open the
+result in a browser. When a site lists Markdown files, `link` points to the
+normal web page if the site has one. Its fragment is worked out from the
+heading, so on a few sites it opens the top of the page instead.
 
 Omit `docs` to search every loaded manifest in one shot. Results are ranked
 together, not grouped per docs site.

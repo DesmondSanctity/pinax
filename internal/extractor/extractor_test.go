@@ -149,3 +149,15 @@ func TestFromHTML_IgnoresTinyDataMarkdown(t *testing.T) {
 		t.Errorf("expected HTML walk to run, got: %s", out)
 	}
 }
+
+func TestFromHTML_KeepsArticleWhoseClassMentionsNoise(t *testing.T) {
+	got, err := extractor.FromHTML("https://x.dev/p", `<body class="with-sidebar"><div class="has-menu"><main>
+		<article class="art has-toc"><h1>Compare</h1><div class="toc">On this page</div><p>The real text.</p></article>
+	</main></div><div class="sidebar">Other pages</div></body>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got, "The real text.") || strings.Contains(got, "On this page") || strings.Contains(got, "Other pages") {
+		t.Errorf("got %q", got)
+	}
+}

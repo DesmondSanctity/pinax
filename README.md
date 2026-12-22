@@ -135,7 +135,8 @@ server name with whatever you used in `pinax add`.
 }
 ```
 
-Or have Pinax print the snippet for you: `pinax config claude --project`.
+Or have Pinax write it for you: `pinax config claude --project`. Without
+`--project`, it prints how to connect Claude Code and Claude Desktop.
 
 </details>
 

@@ -6,11 +6,22 @@ planned next is in the [roadmap](ROADMAP.md).
 
 Each section below is also published as that version's GitHub release notes.
 
-## Unreleased
+## v0.6.1 (22 December 2026)
+
+Older sites index themselves, and search results are easier to read.
 
 - **Older sites index themselves:** when an agent searches a site that has no page text yet, Pinax answers from titles and indexes the text in the background. You no longer need to run `pinax refresh` on each one. Sites that use Jina still need it, so Pinax doesn't spend your quota without asking.
 - **Recovers from a crash:** if Pinax was killed while indexing, search and `pinax refresh` could fail with "attempt to write a readonly database". Both now carry on from where it stopped.
 - **One at a time:** two Pinax processes no longer index the same site at once.
+- **More readable sites:** some sites answer "not found" when asked for Markdown. Pinax now asks them for the normal page instead.
+- **Missing articles:** a page whose layout was labelled with a word such as "toc" could come out with only its title. Its text is now kept.
+- **Links open the web page:** results from sites that list Markdown files now link to the normal page, when the site has one.
+- **Cleaner snippets:** quote marks, card labels and link addresses no longer take up space in search results.
+- **`pinax config claude`** now says that it only prints the settings, and shows the command that connects Claude Code.
+
+**Upgrading**
+
+- Page text from v0.6.0 is indexed again the first time an agent searches each site. For sites that use Jina, run `pinax refresh <name>` yourself.
 
 ## v0.6.0 (22 December 2026)
 
