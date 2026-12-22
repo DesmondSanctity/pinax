@@ -59,7 +59,7 @@ export const installOptions: readonly InstallOption[] = [
   {
     label: 'Go install',
     command: 'go install github.com/desmondsanctity/pinax/cmd/pinax@latest',
-    hint: 'Requires Go 1.22+. Binary lands in $GOBIN.',
+    hint: 'Requires Go 1.26+. Binary lands in $GOBIN.',
     icon: 'simple-icons:go',
     bg: '#E6F4F9',
     fg: '#00ADD8',
