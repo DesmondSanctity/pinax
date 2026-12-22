@@ -27,6 +27,13 @@ To pin a single manifest (useful for client-side resource hygiene):
 pinax serve stripe
 ```
 
+Give several names to serve just those. `pinax init` uses this to keep each
+project to its own versions:
+
+```sh
+pinax serve nextjs-14 react-18
+```
+
 ## HTTP + log UI
 
 ```sh

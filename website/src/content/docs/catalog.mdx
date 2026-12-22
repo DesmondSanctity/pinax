@@ -5,10 +5,15 @@ section: guides
 order: 1
 ---
 
-`pinax add <name>` resolves through a small built-in catalog. Today that's
-15 entries - Stripe, React, Next.js, Convex, Anthropic, OpenAI, Supabase,
-Tailwind, FastAPI, Django, Go stdlib, Kubernetes, Vercel, Modal, MCP. The
-full list with tags lives at [/catalog](/catalog).
+`pinax add <name>` and `pinax init` use a built-in catalog of popular docs
+sites. The full list with tags lives at [/catalog](/catalog).
+
+Many entries have older versions too. Add one with `@`:
+
+```sh
+pinax add nextjs@14
+pinax add django@5.2
+```
 
 Anything containing `://`, a `.`, or a `/` is still treated as a URL, so
 your existing scripts keep working:
@@ -70,6 +75,22 @@ fork before opening a PR.
 Optional fields: `llmsTxt` to pin a specific manifest URL, `platform` to
 declare a known doc engine (Mintlify, Docusaurus…), `excludes` to filter
 out path prefixes during crawl.
+
+These fields let `pinax init` find the right docs for a project:
+
+```jsonc
+"nextjs": {
+  "displayName": "Next.js",
+  "url": "https://nextjs.org/docs",
+  "packages": { "npm": ["next"] },
+  "version": "16",
+  "versions": { "15": "https://nextjs.org/docs/15" },
+}
+```
+
+`packages` lists package names under `npm`, `pypi` or `go`. `version` is the one
+`url` describes, and `versions` has the addresses of others. Leave both out for a
+site with one set of docs for every version.
 
 ## Want a docs site added?
 

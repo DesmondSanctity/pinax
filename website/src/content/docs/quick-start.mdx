@@ -28,9 +28,19 @@ Or grab a pre-built binary from the [releases page](https://github.com/desmondsa
 and drop it on your `$PATH`. The full matrix of install options lives in
 [Configuration](/docs/configuration).
 
-## 2. Index a docs site
+## 2. Index your docs
 
-Pick a name from the [catalog](/catalog):
+In a project with a `package.json`, `go.mod` or `pyproject.toml`, run:
+
+```sh
+pinax init
+```
+
+It adds the docs for the versions you use and connects Claude Code, Cursor and
+OpenCode in that folder, so you can skip to asking questions. See
+[`pinax init`](/docs/cli#pinax-init).
+
+To add a single site, pick a name from the [catalog](/catalog):
 
 ```sh
 pinax add stripe
