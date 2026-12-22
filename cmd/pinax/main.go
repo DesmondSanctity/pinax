@@ -36,6 +36,8 @@ func main() {
 
 	var err error
 	switch cmd {
+	case "init":
+		err = cmdInit(rest)
 	case "add":
 		err = cmdAdd(rest)
 	case "list":
@@ -82,13 +84,14 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, `pinax — turn any docs site into a local MCP server
 
 Usage:
-  pinax add <url|catalog-name> [--name NAME] [--exclude PATTERN ...] [--max-pages N] [--titles-only]
+  pinax init [--yes] [--dry-run] [--skip NAME ...] [--no-config]
+  pinax add <url|catalog-name[@version]> [--name NAME] [--exclude PATTERN ...] [--max-pages N] [--titles-only]
   pinax list
   pinax remove <name>
   pinax refresh <name> [--rebuild-index]
   pinax search <name> <query>
   pinax doctor <name> [--json]
-  pinax serve <name> [--http] [--port N]
+  pinax serve [<name> ...] [--http] [--port N]
   pinax cache clear [--older-than DURATION]
   pinax config claude [--project]
   pinax catalog list|refresh
@@ -99,6 +102,12 @@ Usage:
 // printCommandHelp prints the FlagSet usage for a single subcommand.
 func printCommandHelp(w io.Writer, cmd string) {
 	switch cmd {
+	case "init":
+		fs, _ := newInitFlags()
+		fmt.Fprintln(w, "Usage: pinax init [flags]")
+		fmt.Fprintln(w, "  Adds the docs for the versions in package.json, go.mod or pyproject.toml.")
+		fs.SetOutput(w)
+		fs.PrintDefaults()
 	case "add":
 		fs, _ := newAddFlags()
 		fmt.Fprintln(w, "Usage: pinax add <url> [flags]")
@@ -106,7 +115,7 @@ func printCommandHelp(w io.Writer, cmd string) {
 		fs.PrintDefaults()
 	case "serve":
 		fs, _ := newServeFlags()
-		fmt.Fprintln(w, "Usage: pinax serve [<name>] [flags]")
+		fmt.Fprintln(w, "Usage: pinax serve [<name> ...] [flags]")
 		fmt.Fprintln(w, "  With no <name>, hosts every indexed manifest in a single unified server.")
 		fs.SetOutput(w)
 		fs.PrintDefaults()
@@ -192,21 +201,26 @@ func cmdAdd(args []string) error {
 
 	// Catalog shortcut: bare names (no scheme, no dot) resolve through the
 	// curated catalog. URLs and host:port forms bypass the lookup.
-	var entry catalog.Entry
 	if !looksLikeURL(rawURL) {
-		e, ok := catalog.Load().Lookup(rawURL)
+		c := catalog.Load()
+		if strings.Contains(rawURL, "@") {
+			c = catalog.WithPackages()
+		}
+		d, ok := c.Resolve(rawURL)
 		if !ok {
 			return fmt.Errorf("add: %q is not a URL and not in the catalog (try `pinax catalog list`)", rawURL)
 		}
-		entry = e
+		if strings.Contains(rawURL, "@") && d.Fit != catalog.Matched {
+			return fmt.Errorf("add: the catalog has no docs for %s, only the current ones: `pinax add %s`", rawURL, d.Name)
+		}
 		if *o.name == "" {
-			*o.name = strings.ToLower(rawURL)
+			*o.name = d.Name
 		}
-		rawURL = e.URL
+		fmt.Printf("catalog: %s → %s\n", rawURL, d.URL)
+		rawURL = d.URL
 		if len(o.excludes) == 0 {
-			o.excludes = append(o.excludes, e.Excludes...)
+			o.excludes = append(o.excludes, d.Excludes...)
 		}
-		fmt.Printf("catalog: %s → %s\n", entry.DisplayName, rawURL)
 	}
 
 	if *o.name == "" {
@@ -222,6 +236,7 @@ func cmdAdd(args []string) error {
 		opts.Concurrency = *o.concurrency
 	}
 	opts.ExcludePaths = o.excludes
+	opts.Scope = crawler.VersionScope(rawURL)
 
 	fmt.Printf("crawling %s ...\n", rawURL)
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -277,6 +292,7 @@ func cmdAdd(args []string) error {
 	m.Renderer = rendererName
 	m.Excludes = o.excludes
 	m.MaxPages = max(*o.maxPages, 0)
+	m.Scope = opts.Scope
 	m.TitlesOnly = *o.titlesOnly
 	if err := manifest.Save(m); err != nil {
 		return err
@@ -396,11 +412,8 @@ func printMissingKeyHint(w io.Writer, baseURL string) {
 // We treat anything with a scheme, a dot, or a slash as a URL; everything
 // else is a candidate catalog name.
 func looksLikeURL(s string) bool {
-	s = strings.TrimSpace(s)
-	if strings.Contains(s, "://") || strings.Contains(s, ".") || strings.Contains(s, "/") {
-		return true
-	}
-	return false
+	s, _, _ = strings.Cut(strings.TrimSpace(s), "@")
+	return strings.Contains(s, ".") || strings.Contains(s, "/")
 }
 
 // ---------- list ----------
@@ -497,6 +510,7 @@ func recrawl(ctx context.Context, m *manifest.Manifest) (*manifest.Manifest, err
 	updated := manifest.FromCrawlResult(m.Name, res)
 	updated.Excludes = m.Excludes
 	updated.MaxPages = m.MaxPages
+	updated.Scope = m.Scope
 	updated.TitlesOnly = m.TitlesOnly
 	if m.Renderer != "" {
 		rep := preflight.Check(ctx, res.Pages, preflight.Options{})
@@ -642,14 +656,15 @@ func newServeFlags() (*flag.FlagSet, *serveOpts) {
 	return fs, o
 }
 
+// cmdServe serves every manifest when no name is given, and otherwise only the
+// named ones. With several names, those that aren't added yet are left out until
+// they are, so a project's config works before all its docs are there.
 func cmdServe(args []string) error {
 	fs, o := newServeFlags()
 	if err := fs.Parse(reorderArgs(fs, args)); err != nil {
 		return err
 	}
 
-	// Unified mode: no positional arg → expose every manifest under one server.
-	// Legacy mode: `pinax serve <name>` → single-manifest behaviour preserved.
 	unified := fs.NArg() == 0
 
 	var (
@@ -670,6 +685,22 @@ func cmdServe(args []string) error {
 		reload = manifest.LoadAll
 		displayName = "pinax"
 		labelForUI = "pinax (unified)"
+	} else if fs.NArg() > 1 {
+		names := fs.Args()
+		reload = func() (map[string]*manifest.Manifest, error) { return loadNamed(names) }
+		if manifests, err = reload(); err != nil {
+			return err
+		}
+		for _, n := range names {
+			if manifests[n] == nil {
+				fmt.Fprintf(os.Stderr, "pinax: %s isn't added here yet; run `pinax init` in the project\n", n)
+			}
+		}
+		if len(manifests) == 0 {
+			return errors.New("serve: none of these docs are added; run `pinax init` in the project")
+		}
+		displayName = "pinax"
+		labelForUI = strings.Join(names, " ")
 	} else {
 		name := fs.Arg(0)
 		m, err := manifest.Load(name)
@@ -712,6 +743,21 @@ func cmdServe(args []string) error {
 		return mcpserver.ListenAndServeHTTP(ctx, mcpSrv, logStore, mcpserver.HTTPOptions{Addr: addr})
 	}
 	return mcpserver.ServeStdio(ctx, mcpSrv)
+}
+
+// loadNamed loads the named manifests that exist.
+func loadNamed(names []string) (map[string]*manifest.Manifest, error) {
+	all, err := manifest.LoadAll()
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]*manifest.Manifest{}
+	for _, n := range names {
+		if m := all[n]; m != nil {
+			out[n] = m
+		}
+	}
+	return out, nil
 }
 
 func printConfigHint(unified bool, name string) {
