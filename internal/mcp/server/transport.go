@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"time"
 
@@ -12,18 +13,21 @@ import (
 	"pinax/internal/logger"
 )
 
-// HTTPOptions configures the HTTP transport.
+// HTTPOptions configures the HTTP transport. Addr is a host and port, by default
+// "127.0.0.1:8080", which only this computer can reach. LogPath is where the log
+// viewer is, by default "/".
 type HTTPOptions struct {
-	Addr    string // e.g. ":8080"
-	LogPath string // optional path to the log viewer UI (default "/")
+	Addr    string
+	LogPath string
 }
 
 // ListenAndServeHTTP runs the streamable-HTTP MCP endpoint at POST /mcp,
 // the SSE transport at /sse + /message, a /health endpoint, and the log
-// viewer + API. Blocks until ctx is cancelled or the server errors.
+// viewer + API. Blocks until ctx is cancelled or the server errors. There is no
+// login, so a server on a local address also refuses requests from websites.
 func ListenAndServeHTTP(ctx context.Context, s *mcpsrv.MCPServer, store *logger.Store, opts HTTPOptions) error {
 	if opts.Addr == "" {
-		opts.Addr = ":8080"
+		opts.Addr = "127.0.0.1:8080"
 	}
 	if opts.LogPath == "" {
 		opts.LogPath = "/"
@@ -44,9 +48,14 @@ func ListenAndServeHTTP(ctx context.Context, s *mcpsrv.MCPServer, store *logger.
 		mux.Handle(opts.LogPath, logger.UI())
 	}
 
+	var handler http.Handler = mux
+	if host, _, err := net.SplitHostPort(opts.Addr); err == nil && IsLocal(host) {
+		handler = localOnly(mux)
+	}
+
 	srv := &http.Server{
 		Addr:              opts.Addr,
-		Handler:           mux,
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
