@@ -16,12 +16,14 @@ import (
 //	<script>$RC("B:0","S:0")</script>
 //
 // Without that move <main> looks empty even though the full text is present.
+//
+// streamBoundaryRe matches $RC(boundary, segment) and $RR(boundary, segment,
+// styles), which replace a boundary's fallback with the segment.
+// streamSegmentRe matches $RS(segment, placeholder), which fills a placeholder
+// inside another segment.
 var (
-	// $RC(boundary, segment) and $RR(boundary, segment, styles) replace a
-	// boundary's fallback with the segment.
 	streamBoundaryRe = regexp.MustCompile(`\$R[CR]\("([^"]+)","([^"]+)"`)
-	// $RS(segment, placeholder) fills a placeholder inside another segment.
-	streamSegmentRe = regexp.MustCompile(`\$RS\("([^"]+)","([^"]+)"`)
+	streamSegmentRe  = regexp.MustCompile(`\$RS\("([^"]+)","([^"]+)"`)
 )
 
 // stitchStreamed applies React's streaming instructions to doc in place, so
@@ -59,14 +61,15 @@ func stitchStreamed(doc *html.Node) {
 }
 
 // moveSegment replaces the slot <template> with segment's children. When
-// boundary is true, the fallback following the slot is dropped as well.
+// boundary is true, the fallback following the slot is dropped as well. Malformed input, such as
+// a segment containing its own slot, is left untouched.
 func moveSegment(slot, segment *html.Node, boundary bool) {
 	if slot == nil || segment == nil || slot.Data != "template" || slot.Parent == nil {
 		return
 	}
 	for p := slot; p != nil; p = p.Parent {
 		if p == segment {
-			return // malformed: a segment cannot contain its own slot
+			return
 		}
 	}
 	if boundary {
