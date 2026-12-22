@@ -212,17 +212,6 @@ func TestDelete_RemovesIndex(t *testing.T) {
 	}
 }
 
-func TestFileURI(t *testing.T) {
-	for in, want := range map[string]string{
-		"/home/a b/x#1.db": "file:///home/a%20b/x%231.db",
-		`C:\Users\me\x.db`: "file:///C:/Users/me/x.db",
-	} {
-		if got := fileURI(in); got != want {
-			t.Errorf("fileURI(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
 func TestBuild_HomeWithSpaces(t *testing.T) {
 	s := newSite(t, map[string]string{"/a": "# Alpha\n\nzebra\n"})
 	t.Setenv("HOME", t.TempDir()+"/my home #1")

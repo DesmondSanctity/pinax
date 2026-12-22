@@ -13,6 +13,7 @@ import (
 
 	"pinax/internal/crawler"
 	"pinax/internal/extractor"
+	"pinax/internal/history"
 	"pinax/internal/manifest"
 	"pinax/internal/pagefetch"
 	"pinax/internal/renderer"
@@ -51,8 +52,8 @@ type fetched struct {
 
 // Build downloads the text of every page in m and indexes it. Pages are saved
 // as they arrive, so a cancelled Build can be continued by calling it again.
-// Existing text stays searchable until its replacement has been read. It returns
-// ErrBusy when the same index is already being built.
+// Existing text stays searchable until its replacement has been read. What each
+// page says is also added to the site's history. It returns ErrBusy when the same index is already being built.
 func Build(ctx context.Context, m *manifest.Manifest, opts Options) (Stats, error) {
 	if opts.Client == nil {
 		opts.Client = &http.Client{Timeout: 30 * time.Second}
@@ -79,6 +80,11 @@ func Build(ctx context.Context, m *manifest.Manifest, opts Options) (Stats, erro
 		return stats, err
 	}
 	stats.Resumed = stats.Total - len(todo)
+	past, err := history.Begin(m)
+	if err != nil {
+		return stats, err
+	}
+	defer func() { _ = past.Close() }()
 
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -94,6 +100,9 @@ func Build(ctx context.Context, m *manifest.Manifest, opts Options) (Stats, erro
 			if err := storePage(db, f.page, f.text); err != nil {
 				return stats, fmt.Errorf("index %s: %w", f.page.URL, err)
 			}
+			if err := past.Page(f.page.URL, f.page.Title, f.text); err != nil {
+				return stats, fmt.Errorf("page history: %w", err)
+			}
 			stats.Read++
 		}
 		if opts.Progress != nil {
@@ -105,6 +114,9 @@ func Build(ctx context.Context, m *manifest.Manifest, opts Options) (Stats, erro
 	}
 	if stats.Failed > 0 && stats.Read+stats.Resumed == 0 {
 		return stats, fmt.Errorf("no page could be read: %w", lastErr)
+	}
+	if err := past.Finish(m.Pages); err != nil {
+		return stats, fmt.Errorf("page history: %w", err)
 	}
 	if err := dropRepeated(db, stats.Total); err != nil {
 		return stats, fmt.Errorf("drop repeated sections: %w", err)

@@ -7,7 +7,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -16,6 +15,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
+	"pinax/internal/fileuri"
 	"pinax/internal/manifest"
 )
 
@@ -319,20 +319,10 @@ func openRead(name string) (*sql.DB, error) {
 }
 
 func open(path, mode string) (*sql.DB, error) {
-	db, err := sql.Open("sqlite", fileURI(path)+"?mode="+mode+"&_pragma=busy_timeout(5000)")
+	db, err := sql.Open("sqlite", fileuri.From(path)+"?mode="+mode+"&_pragma=busy_timeout(5000)")
 	if err != nil {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
 	return db, nil
-}
-
-// fileURI writes path the way SQLite expects, including Windows drive paths
-// (file:///C:/...) and names with spaces or reserved characters.
-func fileURI(path string) string {
-	path = strings.ReplaceAll(path, `\`, "/")
-	if !strings.HasPrefix(path, "/") {
-		path = "/" + path
-	}
-	return (&url.URL{Scheme: "file", Path: path}).String()
 }
