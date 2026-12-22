@@ -42,6 +42,7 @@ func New(
 	)
 	deps := tools.New(manifests, c)
 	deps.Reload = reload
+	deps.AutoIndex = true
 	deps.Register(s, func(h mcpsrv.ToolHandlerFunc) mcpsrv.ToolHandlerFunc {
 		return middleware.WithLogging(logStore, displayName, h)
 	})

@@ -318,6 +318,9 @@ func indexText(ctx context.Context, m *manifest.Manifest, workers int) error {
 	if interactive {
 		fmt.Println()
 	}
+	if errors.Is(err, fulltext.ErrBusy) {
+		return fmt.Errorf("another pinax process is indexing the text of %s — wait for it to finish, then run `pinax refresh %s` if it needs updating", m.Name, m.Name)
+	}
 	if errors.Is(err, context.Canceled) {
 		return fmt.Errorf("stopped after %d of %d pages — run `pinax refresh %s` to continue", stats.Resumed+stats.Read, stats.Total, m.Name)
 	}
@@ -526,6 +529,9 @@ func cmdSearch(args []string) error {
 	found, err := fulltext.Search(name, query, *limit)
 	if err != nil && !errors.Is(err, fulltext.ErrMissing) {
 		return err
+	}
+	if done, err := fulltext.Complete(name); err == nil && !done && !m.TitlesOnly {
+		fmt.Fprintf(os.Stderr, "page text is not fully indexed — run `pinax refresh %s` for better results\n", name)
 	}
 	if len(found) > 0 {
 		printTextHits(os.Stdout, found)

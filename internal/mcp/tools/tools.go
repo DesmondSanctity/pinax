@@ -52,6 +52,15 @@ type Deps struct {
 	// mode; left nil in legacy single-manifest mode.
 	Reload func() (map[string]*manifest.Manifest, error)
 
+	// AutoIndex lets search_pages index the page text of sites that don't have
+	// it yet, such as those added by an older version.
+	AutoIndex bool
+
+	// textMu guards the background indexing state, keyed by manifest name.
+	textMu      sync.Mutex
+	textRunning map[string]bool
+	textFailed  map[string]time.Time
+
 	mu        sync.RWMutex
 	manifests map[string]*manifest.Manifest
 
@@ -79,6 +88,8 @@ func New(manifests map[string]*manifest.Manifest, c *cache.PageCache) *Deps {
 		HTTP:         &http.Client{Timeout: 30 * time.Second},
 		indexCache:   make(map[*manifest.Manifest]*manifest.Index),
 		sessionCache: make(map[string]string),
+		textRunning:  make(map[string]bool),
+		textFailed:   make(map[string]time.Time),
 	}
 }
 
@@ -296,16 +307,27 @@ func (d *Deps) SearchPages(_ context.Context, req mcp.CallToolRequest) (*mcp.Cal
 
 	// Cross-doc search when caller omits `docs` and we host more than one.
 	if docs == "" && len(all) > 1 {
-		hits := d.searchAcross(all, q, limit)
-		return jsonResult(hits)
+		note := d.ensureText(all)
+		return searchResult(d.searchAcross(all, q, limit), note)
 	}
 
 	m, err := d.resolve(docs)
 	if err != nil {
 		return mcp.NewToolResultError(err.Error()), nil
 	}
+	note := d.ensureText(map[string]*manifest.Manifest{m.Name: m})
 	hits, _ := d.searchOne(m, q, limit, false)
-	return jsonResult(hits)
+	return searchResult(hits, note)
+}
+
+// searchResult returns hits as JSON. A note goes in a content block of its own,
+// so the first block is always just the list.
+func searchResult(hits []SearchHit, note string) (*mcp.CallToolResult, error) {
+	res, err := jsonResult(hits)
+	if err == nil && note != "" {
+		res.Content = append(res.Content, mcp.NewTextContent(note))
+	}
+	return res, err
 }
 
 // searchOne searches page text when m has a text index, then falls back to

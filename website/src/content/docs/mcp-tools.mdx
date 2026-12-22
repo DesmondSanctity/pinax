@@ -83,8 +83,14 @@ so on a few sites it opens the top of the page instead.
 Omit `docs` to search every loaded manifest in one shot. Results are ranked
 together, not grouped per docs site.
 
-Sites added before v0.6 or with `--titles-only` are searched by title and
-URL, and their hits have no `heading`, `link` or `snippet`.
+Sites added with `--titles-only` are searched by title and URL, and their hits
+have no `heading`, `link` or `snippet`.
+
+If a site has no page text yet, for example because it was added before v0.6,
+the first search answers from titles and indexes the text in the background. A
+short note after the results says so. Sites that use a renderer are not indexed
+this way, because it would spend your renderer quota: run
+`pinax refresh <name>` for those.
 
 ## `get_section_pages`
 

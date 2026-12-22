@@ -262,8 +262,9 @@ To measure a change to search, see [eval/README.md](eval/README.md).
   they work transparently.
 - Search matches words, not meaning, so a question phrased very differently
   from the docs can miss.
-- Sites added before v0.6 are searched by title until you run
-  `pinax refresh <name>`.
+- Sites added before v0.6 have no page text yet. The first agent search of one
+  indexes it in the background. Sites that use a renderer need
+  `pinax refresh <name>` instead.
 - No scheduled re-crawl — use `pinax refresh <name>`, and `pinax doctor`
   to detect drift.
 - No authentication for private docs.
