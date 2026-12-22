@@ -5,10 +5,12 @@ section: reference
 order: 1
 ---
 
-A `pinax serve` instance exposes six MCP tools. Every tool except
-`list_docs` accepts an optional `docs` argument to scope the call to a
-single manifest when more than one is loaded. Omit `docs` to fan out
-across every manifest.
+A `pinax serve` instance exposes six MCP tools. `docs` is a name from
+`list_docs`. When only one site is loaded, you never need it. With several,
+`search_pages` searches all of them unless you pass `docs`, while
+`list_sections`, `get_section_pages` and `what_changed` need it.
+
+The examples below show the shape of each answer. Names and numbers will differ.
 
 ## `list_docs`
 
@@ -20,8 +22,12 @@ Returns one entry per loaded manifest:
 
 ```jsonc
 [
-  { "name": "stripe", "url": "https://docs.stripe.com", "pages": 412 },
-  { "name": "react", "url": "https://react.dev", "pages": 173 },
+  {
+    "name": "stripe",
+    "baseUrl": "https://docs.stripe.com",
+    "pageCount": 412,
+    "platform": "unknown",
+  },
 ]
 ```
 
@@ -36,17 +42,19 @@ Use it first if you don't already know what's mounted.
 }
 ```
 
-Returns URL paths grouped by top-level section with page counts:
+Returns the site's sections with page counts and up to three sample pages:
 
 ```jsonc
 [
-  { "section": "/api", "pages": 138 },
-  { "section": "/payments", "pages": 67 },
-  { "section": "/billing", "pages": 41 },
+  {
+    "name": "payments",
+    "pageCount": 67,
+    "samplePages": ["https://docs.stripe.com/payments/checkout"],
+  },
 ]
 ```
 
-Cheap call - sections are derived from the manifest in memory.
+Sections come from the site's own page list or from page addresses.
 
 ## `search_pages`
 
@@ -69,7 +77,8 @@ names all work. Each hit is a page, with its best matching heading:
   {
     "url": "https://docs.stripe.com/api/payment_intents/confirm",
     "title": "Confirm a PaymentIntent",
-    "section": "/api/payment_intents",
+    "section": "api",
+    "docs": "stripe",
     "heading": "Parameters",
     "link": "https://docs.stripe.com/api/payment_intents/confirm#parameters",
     "snippet": "…the payment method to attach when you confirm…",
@@ -103,14 +112,14 @@ this way, because it would spend your renderer quota: run
 {
   "name": "get_section_pages",
   "arguments": {
-    "section": "/api/payment_intents",
+    "section": "payments",
     "docs": "stripe",
   },
 }
 ```
 
-Returns every page whose URL starts with that section prefix. Useful when
-the model wants to walk a topic exhaustively.
+Returns every page in a section, using a name from `list_sections`. An unknown
+section returns the list of names.
 
 ## `get_page`
 
@@ -125,8 +134,7 @@ the model wants to walk a topic exhaustively.
 ```
 
 Live-fetches the URL with `Accept: text/markdown` first, falls back to
-HTML extraction, and returns clean Markdown. The page cache is consulted
-first - entries older than the TTL trigger a refetch.
+HTML extraction, and returns clean Markdown. Pages are cached for 24 hours.
 
 `heading` is optional. With it, only that section and its subsections are
 returned. If the page repeats the heading, you get every section that uses it,
@@ -153,7 +161,7 @@ Lists pages that were added, removed or changed between two times Pinax read
 the site, with the lines that differ under each heading. Useful for upgrades,
 or when code that used to work no longer matches the docs.
 
-All arguments are optional. `since` takes a date such as `2026-12-01`, or
+`docs` is needed when several sites are loaded, and the rest are optional. `since` takes a date such as `2026-12-01`, or
 `48h`, `7d` or `2w` ago; without it, the latest reading is compared with the
 one before. `query` keeps pages whose address, title or changed text has all
 of its words. Long answers are shortened to 20 pages, and `url` shows every
@@ -163,18 +171,28 @@ It compares saved copies and doesn't fetch anything, so changes show up after
 `pinax refresh <name>`. See [`pinax diff`](/docs/cli#pinax-diff) for the same
 thing in a terminal.
 
-## Error contract
+## Errors
 
-Every tool returns a structured error rather than throwing:
+A failed call is marked as an error, with a message the agent can act on. For
+example, a wrong name lists the right ones:
+
+```
+docs "striipe" not found (available: react, stripe)
+```
+
+`get_page` errors are JSON, with a suggestion when there is one:
 
 ```jsonc
 {
-  "error": {
-    "code": "not_found",
-    "message": "no manifest named 'striipe' (did you mean 'stripe'?)",
-  },
+  "error": "HTTP_404: http status 404",
+  "suggestion": "Page may have moved. Try search_pages with related keywords.",
+  "url": "https://docs.stripe.com/old-page",
 }
 ```
 
-Codes you'll see: `not_found`, `invalid_args`, `fetch_failed`,
-`cache_error`, `internal`.
+| `error` starts with    | What it means                                               |
+| ---------------------- | ----------------------------------------------------------- |
+| `HTTP_` and a number   | the docs site answered with that status                     |
+| `FETCH_FAILED`         | the docs site couldn't be reached                           |
+| `RENDERER_UNAVAILABLE` | the site needs a renderer and `JINA_API_KEY` isn't set      |
+| `RENDERER_FAILED`      | the renderer failed, often a wrong key or too many requests |

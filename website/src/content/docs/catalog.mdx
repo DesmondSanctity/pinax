@@ -20,7 +20,7 @@ your existing scripts keep working:
 
 ```sh
 pinax add https://docs.convex.dev
-pinax add stripe                          # same end result
+pinax add stripe                          # from the catalog
 ```
 
 ## Listing entries
@@ -29,8 +29,8 @@ pinax add stripe                          # same end result
 pinax catalog list
 ```
 
-Prints the catalog the CLI is currently using - name, base URL, tags, one
-per line. Use it when you forget the exact slug.
+Prints the catalog the CLI is currently using: name, address and tags, one per
+line. Use it when you forget the exact slug.
 
 ## Refreshing
 
@@ -72,9 +72,7 @@ fork before opening a PR.
 }
 ```
 
-Optional fields: `llmsTxt` to pin a specific manifest URL, `platform` to
-declare a known doc engine (Mintlify, Docusaurus…), `excludes` to filter
-out path prefixes during crawl.
+Optional: `excludes` skips pages whose address contains any of its values.
 
 These fields let `pinax init` find the right docs for a project:
 
@@ -91,6 +89,9 @@ These fields let `pinax init` find the right docs for a project:
 `packages` lists package names under `npm`, `pypi` or `go`. `version` is the one
 `url` describes, and `versions` has the addresses of others. Leave both out for a
 site with one set of docs for every version.
+
+Most Go modules don't need an entry: `pinax init` reads them from
+[pkg.go.dev](https://pkg.go.dev). Add one when a module has its own guide.
 
 ## Want a docs site added?
 

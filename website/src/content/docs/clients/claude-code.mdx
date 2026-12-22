@@ -5,7 +5,8 @@ section: clients
 order: 1
 ---
 
-Claude Code registers MCP servers from the CLI - no config file editing.
+Claude Code registers MCP servers from the CLI - no config file editing. For one
+project, `pinax init` does all of this for you.
 
 ## 1. Index a docs site
 
@@ -16,18 +17,18 @@ pinax add stripe
 ## 2. Register the server
 
 ```sh
-claude mcp add pinax -- pinax serve
+claude mcp add --scope user pinax -- pinax serve
 ```
 
 A single registration covers every manifest. To register one per docs
 site:
 
 ```sh
-claude mcp add stripe-docs -- pinax serve stripe
+claude mcp add --scope user stripe-docs -- pinax serve stripe
 ```
 
-`claude mcp add` writes to `~/.claude/.mcp.json` (or the project-local
-`.mcp.json` if you pass `--project`).
+`--scope user` makes it available in all your projects. Without it, Claude Code
+adds the server only for you in the current folder.
 
 ### JS-rendered sites
 
@@ -36,7 +37,7 @@ If any manifest was indexed with `renderer: jina` (see
 pass the key at registration time with `-e`:
 
 ```sh
-claude mcp add pinax -e JINA_API_KEY=jina_... -- pinax serve
+claude mcp add --scope user pinax -e JINA_API_KEY=jina_... -- pinax serve
 ```
 
 ## 3. Confirm it's loaded
@@ -45,32 +46,37 @@ claude mcp add pinax -e JINA_API_KEY=jina_... -- pinax serve
 claude mcp list
 ```
 
-Should print your new entry with its command and args.
+It should show `pinax` as connected.
 
 ## 4. Use it
 
 Inside a Claude Code session:
 
-> /tools
+> /mcp
 
-You'll see `pinax__list_docs`, `pinax__search_pages`, and the rest. Ask
-the agent to call them by name when you want it to consult the docs.
+You'll see `pinax` and its six tools. Then ask a question, and mention Pinax if you
+want to be sure it's used:
+
+> Use pinax to find how to verify a Stripe webhook signature.
 
 ## Per-project setup
 
-If you want a project to ship with a specific Pinax server (so a
-teammate's `claude` CLI auto-registers it):
-
 ```sh
 cd my-project
-pinax config claude --project
+pinax init
 ```
 
-That writes `.mcp.json` in the current directory. Commit it.
+This adds the docs for the versions the project uses, and writes a `.mcp.json`
+that serves just those. Claude Code asks you to approve the server the first time
+you open the project.
+
+`.mcp.json` contains the full path to `pinax` on your computer. To share it with
+your team, change that to `pinax`, and have each person run `pinax init` to add the
+docs on their computer.
 
 ## Troubleshooting
 
-- `claude mcp add` writes the entry as-typed; if `pinax` isn't on Claude
-  Code's PATH, edit `.mcp.json` and replace `pinax` with the absolute
-  path.
+- If the server doesn't connect, Claude Code may not find `pinax`. Run
+  `pinax config claude` to get the same command with the full path.
+- After upgrading Pinax, start a new session so it uses the new version.
 - `claude mcp remove pinax` undoes the registration cleanly.

@@ -7,7 +7,7 @@ order: 2
 
 Pinax is a single Go binary structured as a handful of focused packages.
 Below is the pipeline a URL takes from `pinax add` to `pinax serve`,
-followed by the on-disk layout.
+followed by what is kept on disk.
 
 ## The pipeline
 
@@ -22,13 +22,12 @@ contract between them - so each can change independently.
 URL ──────▶ │   crawler    │──▶ │  preflight   │──▶ manifest.json
             └──────────────┘    └──────────────┘
               llms.txt →          density gate
-              sitemap →           (samples, extracts,
-              bounded BFS          refuses if thin)
+              docs-ai.json →      (samples, extracts,
+              sitemap → BFS        refuses if thin)
 ```
 
-`pinax add` runs discovery then a gate. The crawler tries `llms.txt`,
-then `sitemap.xml`, then bounded BFS, and stops at the first strategy
-that yields pages. The preflight gate then samples that page set,
+`pinax add` runs discovery then a gate. The crawler tries each strategy
+[in order](#discovery-in-order), and stops at the first that yields pages. The preflight gate then samples that page set,
 extracts each sample to measure prose density, and refuses to write the
 manifest when the site is mostly chrome. Once the manifest is saved, every
 page is downloaded and its text indexed.
@@ -84,19 +83,27 @@ SQLite cache (WAL mode, TTL applied at read time) before returning it.
 
 ## Discovery, in order
 
-The crawler tries three strategies and stops at the first that yields a
-non-empty page list:
+Go modules on pkg.go.dev take their own route: `internal/godoc` asks its JSON API
+for the README and packages of one version. Every function, method and type gets a
+heading of its own, so it can be read alone.
 
-1. **`llms.txt` probe.** Fetches `/llms.txt` at the host root. If present,
-   every URL it lists becomes a manifest entry - no BFS at all.
-2. **Sitemap parse.** Walks every URL declared in `/sitemap.xml` (and any
-   referenced sitemap indexes), filtered by the host.
-3. **Bounded BFS.** Starts at the homepage, follows in-host links breadth-
-   first up to `--max-pages` (default 2000), bails on
-   JS-heavy pages.
+For other sites, the crawler stops at the first of these that yields pages:
 
-`--exclude` and `--max-pages` apply to whichever strategy fires. All three
-feed the same downstream pipeline. The crawler
+1. **`llms.txt` probe.** Tries `llms.txt` below the given path, then at the host
+   root. The links it lists become the pages, with their Markdown versions where
+   the site has them.
+2. **`docs-ai.json` probe.** The same idea, for sites that publish that file.
+3. **Sitemap parse.** Walks every URL declared in `/sitemap.xml` (and any
+   referenced sitemap indexes), filtered to the docs.
+4. **Bounded BFS.** Starts at the given page and follows links within the docs,
+   up to `--max-pages` (default 2000), two requests at a time with a pause
+   between them.
+
+When the address has a version in it, pages of other versions are dropped, and a
+strategy left with none is skipped.
+
+`--exclude` and `--max-pages` apply to whichever strategy fires. All of them feed
+the same downstream pipeline. The crawler
 records which strategy fired in the manifest so `pinax doctor` can warn
 when a BFS-derived manifest has thin pages.
 
@@ -112,8 +119,9 @@ every live fetch.
 
 Page titles are not produced by the extractor - they come from the
 crawler, which reads the HTML `<title>` element and falls back to a
-URL-slug title when none is present (e.g. sitemap-only sites). Sections
-are derived from URL path segments, not headings.
+URL-slug title when none is present (e.g. sitemap-only sites). The sections
+that `list_sections` returns come from the site's page list or from URL path
+segments, not headings.
 
 ## Manifest
 
@@ -122,7 +130,8 @@ contains:
 
 - Base URL, display name, discovery strategy used, last-refresh timestamp.
 - One entry per page: URL, title, and section path.
-- The tag set (when added through the catalog).
+- The options it was added with, such as `--exclude`, `--max-pages`, the version
+  scope and the renderer, so that `pinax refresh` repeats them.
 
 It's written atomically - Pinax writes to a temp file in the same
 directory then renames into place, so a half-completed `pinax add` never
@@ -148,6 +157,10 @@ keeps two processes from indexing the same site at once. The index is a snapshot
 refresh; `get_page` still fetches the live page. Sites without a text index
 fall back to a BM25 index over titles and URLs, then to fuzzy matching.
 
+When several sites are searched together, how rare a word is gets measured across
+all of them. Otherwise "uuid" would count for almost nothing in the docs of a UUID
+package, where every page has it, and an unrelated site would win.
+
 `cmd/pinax-eval` scores search against a fixed set of questions.
 
 ## History
@@ -164,7 +177,17 @@ be read is not reported as removed. Text only needed for changes from more than
 The unified server lets one MCP configuration cover every docs site
 you've added; the optional `docs` argument scopes calls when an agent
 wants to narrow. Transport is `mark3labs/mcp-go`: stdio is the default,
-Streamable HTTP + SSE are available with `--http`.
+Streamable HTTP + SSE are available with `--http`, which
+[anyone on your network can reach](/docs/serve#options).
+
+## `pinax init`
+
+`internal/project` reads direct dependencies and their versions, preferring what is
+installed or locked over the declared range. The catalog matches them to docs, and
+Go modules that aren't in it go to pkg.go.dev, unless `GOPRIVATE` or `GONOPROXY`
+covers them. Page lists are fetched first, so agents can start on titles, and the
+text is read after that. `internal/clientconfig` then adds a `pinax serve <names>`
+entry to each agent's project config and leaves the rest of the file alone.
 
 ## Package map
 
@@ -184,6 +207,8 @@ internal/mcp/         MCP server, transport, tools, middleware
 internal/preflight/   Content-density check that gates `pinax add`
 internal/doctor/      Health diagnosis used by `pinax doctor`
 internal/catalog/     Built-in catalog + cache loader
+internal/project/     Reads a project's dependencies for `pinax init`
+internal/clientconfig/ Adds Pinax to project MCP config files
+internal/renderer/    Reads JavaScript-only pages through Jina Reader
+internal/fileuri/     File addresses for SQLite, on every platform
 ```
-
-Each package has its own README in the source tree.

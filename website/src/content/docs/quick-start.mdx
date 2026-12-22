@@ -18,15 +18,9 @@ The fastest path on macOS or Linux:
 brew install desmondsanctity/tap/pinax
 ```
 
-If you prefer Go:
-
-```sh
-go install github.com/desmondsanctity/pinax/cmd/pinax@latest
-```
-
-Or grab a pre-built binary from the [releases page](https://github.com/desmondsanctity/pinax/releases)
-and drop it on your `$PATH`. The full matrix of install options lives in
-[Configuration](/docs/configuration).
+On Windows, or without Homebrew, grab a pre-built binary from the [releases page](https://github.com/desmondsanctity/pinax/releases)
+and drop it on your `$PATH`. To build it yourself, see
+[Contributing](/docs/contributing#building).
 
 ## 2. Index your docs
 
@@ -64,8 +58,7 @@ under half a minute.
 pinax list
 ```
 
-You'll see every manifest with its page count, base URL, and last-refresh
-timestamp.
+You'll see each site with its page count, address and how its pages were found.
 
 ## 4. Serve over stdio
 
@@ -90,22 +83,29 @@ for the HTTP transport + log UI.
 Pick yours: [Claude Desktop](/docs/clients/claude-desktop) ·
 [Claude Code](/docs/clients/claude-code) ·
 [Cursor](/docs/clients/cursor) ·
+[OpenCode](/docs/clients/opencode) ·
 [Windsurf](/docs/clients/windsurf) ·
 [Cline](/docs/clients/cline) ·
 [GitHub Copilot](/docs/clients/copilot).
 
-Or have Pinax print the snippet for you:
+Or have Pinax print what to add for Claude Code and Claude Desktop:
 
 ```sh
-pinax config claude --project
+pinax config claude
 ```
 
 ## What you get
 
-Five tools, scoped to one manifest or every manifest at once:
-`list_sections`, `search_pages`, `get_section_pages`, `get_page`,
-`what_changed`. Plus `list_docs` to enumerate what's loaded. See [MCP tools](/docs/mcp-tools)
-for arg shapes and return contracts.
+Six tools: `list_docs`, `list_sections`, `search_pages`, `get_section_pages`,
+`get_page` and `what_changed`. See [MCP tools](/docs/mcp-tools) for their
+arguments and answers.
+
+Docs change, so update a site now and then, and see what's different:
+
+```sh
+pinax refresh stripe
+pinax diff stripe
+```
 
 ## Where to next
 

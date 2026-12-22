@@ -1,7 +1,7 @@
 # Pinax website
 
 Marketing + docs site for [Pinax](https://github.com/desmondsanctity/pinax),
-deployed at https://pinax.dev. See `../docs/SITE_PLAN.md` for the build plan.
+deployed at https://pinax.dev when `main` changes.
 
 ## Stack
 
@@ -12,6 +12,8 @@ deployed at https://pinax.dev. See `../docs/SITE_PLAN.md` for the build plan.
 - **Pagefind** — static post-build search index
 - **pnpm** — package manager
 
+Needs Node 22.23.4 or newer. `.node-version` sets the one Cloudflare uses.
+
 ## Develop
 
 ```sh
@@ -20,6 +22,7 @@ pnpm dev          # http://localhost:4321
 pnpm check        # astro check + prettier --check
 pnpm build        # astro build + pagefind
 pnpm preview
+pnpm test:smoke   # Playwright checks
 ```
 
 ## Layout

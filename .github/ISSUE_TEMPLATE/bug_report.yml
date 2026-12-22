@@ -7,16 +7,16 @@ body:
    attributes:
     label: Pinax version
     description: Output of `pinax --version`.
-    placeholder: 'pinax v0.1.0 (commit abc1234, built 2026-..., darwin/arm64, go1.24.1)'
+    placeholder: 'pinax 0.9.0 (commit abc1234, built 2026-..., darwin/arm64, go1.26.12)'
    validations:
     required: true
 
  - type: input
    id: go_os
    attributes:
-    label: Go version & OS
-    description: Output of `go version` and your OS.
-    placeholder: 'go version go1.24.1 darwin/arm64 — macOS 15.2'
+    label: OS
+    description: Your operating system and version.
+    placeholder: 'macOS 15.2, Apple silicon'
    validations:
     required: true
 

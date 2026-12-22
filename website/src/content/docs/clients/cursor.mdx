@@ -5,7 +5,8 @@ section: clients
 order: 2
 ---
 
-Cursor reads MCP servers from one of two JSON files:
+For one project, `pinax init` sets this up when the folder has a `.cursor`
+folder. To do it yourself, Cursor reads MCP servers from one of two JSON files:
 
 - Global: `~/.cursor/mcp.json`
 - Project: `.cursor/mcp.json` at the repo root
@@ -68,13 +69,12 @@ full quit.
 
 ## 4. Use it
 
-Open the chat sidebar, type `@`, and you should see the Pinax tools
-auto-completed. Or just ask Cursor to "use the pinax search tool to find
-the Stripe API for confirming a PaymentIntent" - it'll pick the right one.
+Ask Cursor's agent to "use the pinax search tool to find the Stripe API for
+confirming a PaymentIntent".
 
 ## Tips
 
 - Cursor's per-project config wins over the global one, so a repo can
   ship a curated docs set for its contributors.
 - If a tool call hangs, `pinax serve --http` in a terminal lets you watch
-  the request live in the log UI at `http://localhost:8423/`.
+  the request live in the log UI at `http://localhost:8080/`.

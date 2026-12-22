@@ -5,7 +5,6 @@
 </p>
 
 [![CI](https://github.com/desmondsanctity/pinax/actions/workflows/ci.yml/badge.svg)](https://github.com/desmondsanctity/pinax/actions/workflows/ci.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/desmondsanctity/pinax.svg)](https://pkg.go.dev/github.com/desmondsanctity/pinax)
 [![Go Report Card](https://goreportcard.com/badge/github.com/desmondsanctity/pinax)](https://goreportcard.com/report/github.com/desmondsanctity/pinax)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/desmondsanctity/pinax?include_prereleases)](https://github.com/desmondsanctity/pinax/releases)
@@ -20,8 +19,8 @@
 
 Pinax is a small Go CLI that crawls a public documentation site, indexes its
 text, and exposes it to any [Model Context Protocol](https://modelcontextprotocol.io)
-client (Claude Desktop, Cursor, Windsurf, Copilot, custom agents) as four
-focused tools. **Search locally, read live:** searches run against a text index
+client (Claude Code, Cursor, OpenCode, Copilot, custom agents) as six focused
+tools. **Search locally, read live:** searches run against a text index
 on your machine, and the page your agent then reads is fetched from the docs
 site. No embeddings and no cloud. Run `pinax refresh` to update the index.
 
@@ -31,6 +30,7 @@ Coding agents hallucinate deprecated APIs because their training data has a
 cutoff. Pinax gives the agent a live window into the docs the developer is
 actually targeting today.
 
+- `pinax init` adds the docs for the versions your project uses
 - Zero infrastructure — single static binary, no daemons, no cloud account
 - Full-text search that returns the matching section, not just the page
 - Live fetch with content-negotiated `Accept: text/markdown` and an in-memory
@@ -56,12 +56,6 @@ brew install desmondsanctity/tap/pinax
 Download the latest release for your platform from the
 [releases page](https://github.com/desmondsanctity/pinax/releases) and drop it on
 your `$PATH`.
-
-### `go install`
-
-```sh
-go install github.com/desmondsanctity/pinax/cmd/pinax@latest
-```
 
 ### From source
 
@@ -108,14 +102,14 @@ pinax serve --http --port 8423
 # → http://localhost:8423/      (log UI, with per-docs filtering)
 # → http://localhost:8423/mcp   (Streamable HTTP MCP endpoint)
 # → http://localhost:8423/sse   (legacy SSE)
+# It has no login and other devices on your network can reach it.
 
 # 4. Check a manifest's health (page-count drift, mean prose, etc.)
 pinax doctor stripe
 ```
 
-In unified mode every tool takes an optional `docs` argument to scope to a
-single site; omit it to search across every indexed manifest at once. Call
-`list_docs` to see what's loaded.
+With several sites loaded, `search_pages` searches all of them unless you pass
+`docs`. `list_docs` shows what's loaded.
 
 ### Catalog
 
@@ -132,8 +126,9 @@ Set `PINAX_CATALOG_URL` to point `refresh` at a private/forked catalog.
 
 ### Connect to an MCP client
 
-The same stdio command works for every MCP-compatible client. Replace the
-server name with whatever you used in `pinax add`.
+`pinax init` connects Claude Code, Cursor and OpenCode for one project. To
+connect a client to everything you've added, use the command `pinax serve`. Add a
+name, as in `pinax serve stripe`, to share just that site.
 
 <details>
 <summary><b>Claude Desktop</b> — <code>~/Library/Application Support/Claude/claude_desktop_config.json</code></summary>
@@ -141,16 +136,16 @@ server name with whatever you used in `pinax add`.
 ```jsonc
 {
   "mcpServers": {
-    "convex-docs": {
+    "pinax": {
       "command": "pinax",
-      "args": ["serve", "convex-docs"],
+      "args": ["serve"],
     },
   },
 }
 ```
 
-Or have Pinax write it for you: `pinax config claude --project`. Without
-`--project`, it prints how to connect Claude Code and Claude Desktop.
+`pinax config claude` prints this with the full path to `pinax`, which Claude
+Desktop often needs.
 
 </details>
 
@@ -158,7 +153,24 @@ Or have Pinax write it for you: `pinax config claude --project`. Without
 <summary><b>Claude Code</b> — register from the CLI</summary>
 
 ```sh
-claude mcp add convex-docs -- pinax serve convex-docs
+claude mcp add --scope user pinax -- pinax serve
+```
+
+</details>
+
+<details>
+<summary><b>OpenCode</b> — <code>~/.config/opencode/opencode.json</code> (or <code>opencode.json</code> in the project)</summary>
+
+```jsonc
+{
+  "mcp": {
+    "pinax": {
+      "type": "local",
+      "command": ["pinax", "serve"],
+      "enabled": true,
+    },
+  },
+}
 ```
 
 </details>
@@ -169,9 +181,9 @@ claude mcp add convex-docs -- pinax serve convex-docs
 ```jsonc
 {
   "mcpServers": {
-    "convex-docs": {
+    "pinax": {
       "command": "pinax",
-      "args": ["serve", "convex-docs"],
+      "args": ["serve"],
     },
   },
 }
@@ -185,9 +197,9 @@ claude mcp add convex-docs -- pinax serve convex-docs
 ```jsonc
 {
   "mcpServers": {
-    "convex-docs": {
+    "pinax": {
       "command": "pinax",
-      "args": ["serve", "convex-docs"],
+      "args": ["serve"],
     },
   },
 }
@@ -201,9 +213,9 @@ claude mcp add convex-docs -- pinax serve convex-docs
 ```jsonc
 {
   "mcpServers": {
-    "convex-docs": {
+    "pinax": {
       "command": "pinax",
-      "args": ["serve", "convex-docs"],
+      "args": ["serve"],
     },
   },
 }
@@ -220,8 +232,8 @@ pinax list
 pinax remove <name>
 pinax refresh <name> [--rebuild-index]
 pinax diff <name> [--since WHEN] [--limit N]
-pinax search <name> <query>
-pinax doctor [<name>...] [--json]
+pinax search <name> <query> [--limit N]
+pinax doctor <name> [--json]
 pinax serve [<name> ...] [--http] [--port N]
 pinax cache clear [--older-than DURATION]
 pinax catalog list|refresh
@@ -230,15 +242,16 @@ pinax config claude [--project] [--split] [--force]
 
 ## The MCP tools
 
-Every tool accepts an optional `docs` argument that scopes the call to a
-single manifest when the unified server is hosting more than one.
+`docs` is a name from `list_docs`. With several sites loaded, `list_sections`,
+`get_section_pages` and `what_changed` need it, and `search_pages` searches every
+site without it.
 
 | Tool                | Description                                                                          | Args                                                                |
 | ------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
 | `list_docs`         | Names, base URLs and page counts of every loaded manifest                            | none                                                                |
-| `list_sections`     | URL paths grouped by top-level section, with page counts                             | `docs?: string`                                                     |
+| `list_sections`     | Sections of one site, with page counts and sample pages                              | `docs?: string`                                                     |
 | `search_pages`      | Full-text search; each hit has the best matching heading, a link to it and a snippet | `query: string`, `limit?: number`, `docs?: string`                  |
-| `get_section_pages` | All pages under a section prefix                                                     | `section: string`, `docs?: string`                                  |
+| `get_section_pages` | All pages in one section                                                             | `section: string`, `docs?: string`                                  |
 | `get_page`          | Live-fetch a page, or one section of it; returns clean extracted Markdown            | `url: string`, `heading?: string`                                   |
 | `what_changed`      | Pages and lines added, removed or changed between two refreshes                      | `since?: string`, `query?: string`, `url?: string`, `docs?: string` |
 
@@ -253,6 +266,9 @@ internal/extractor/ HTML/Markdown → clean Markdown
 internal/manifest/  Atomic JSON manifests + title indexes in ~/.pinax/servers/
 internal/pagefetch/ Fetches one page as Markdown, for indexing and get_page
 internal/fulltext/  SQLite full-text index of page sections
+internal/history/   What pages said at each refresh, for `pinax diff`
+internal/catalog/   Built-in catalog of docs sites and their versions
+internal/renderer/  Reads JavaScript-only pages through Jina Reader
 internal/cache/     SQLite page cache (WAL, TTL applied at read time)
 internal/logger/    SQLite tool-call log store and the HTML log viewer
 internal/mcp/       Unified MCP server, transport (stdio + Streamable HTTP + SSE), tools, middleware
@@ -289,6 +305,10 @@ To measure a change to search, see [eval/README.md](eval/README.md).
 - No scheduled re-crawl — use `pinax refresh <name>`, and `pinax doctor`
   to detect drift.
 - No authentication for private docs.
+- Go's standard library isn't covered, and pkg.go.dev has no docs for some
+  untagged versions.
+- `pinax init` reads the folder you run it in, not every package in a monorepo.
+- Pinax doesn't read `robots.txt`. Check that a site allows crawling.
 
 ### JavaScript SPA support (renderer)
 

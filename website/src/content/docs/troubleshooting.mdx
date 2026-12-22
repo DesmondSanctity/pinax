@@ -16,18 +16,17 @@ page walks each one.
 pinax doctor stripe
 ```
 
-`doctor` re-scans the manifest and reports drift since the last refresh:
-page-count delta, mean prose length per page, fraction of pages that look
-empty (under 80 words), broken section anchors. Use it whenever queries
-suddenly return junk.
+`doctor` finds the site's pages again and compares them with what you have. It says
+`UNHEALTHY` when the number of pages has halved or doubled, when they were found in
+a different way, or when most sampled pages have too little text. It also lists each
+way of finding pages that it tried. For most of these, `pinax refresh stripe` is the
+fix.
 
 For machine-readable output:
 
 ```sh
 pinax doctor stripe --json
 ```
-
-For every manifest at once, omit the name.
 
 ## JS-rendered docs (SPAs)
 
@@ -76,9 +75,10 @@ pinax add <url> --no-preflight
 
 ## The content-density preflight
 
-`pinax add` runs a one-shot preflight on the candidate URL before crawling:
-it fetches the homepage, strips chrome, and checks the prose ratio. If the
-ratio is too low it refuses to index, with a message naming the threshold.
+Before saving a site, `pinax add` reads up to 20 of its pages and measures how much
+text each has. It stops when more than half have under 300 characters, when they are
+mostly markup with little text, or when most can't be fetched. The message
+shows the numbers for each page. Go modules skip this check.
 
 Bypass it when you know better:
 
@@ -87,6 +87,22 @@ pinax add <url> --no-preflight
 ```
 
 `pinax doctor` will still flag thin pages after the fact.
+
+## `pinax init` finds nothing
+
+- Run it in the folder with `package.json`, `go.mod` or `pyproject.toml`. In a
+  monorepo, that's the package's own folder.
+- Only direct dependencies count. Packages that aren't in the catalog are listed, so
+  you can add their docs with `pinax add <url>`.
+- For Go, pkg.go.dev has no docs for some untagged versions. Those are skipped by
+  name. Private modules are never looked up.
+
+## Adding a site takes many minutes
+
+Without a page list, Pinax follows links slowly so it doesn't overload the site. Up
+to 2,000 pages can take 10 to 15 minutes. Limit it with `--max-pages`, or skip parts
+of the site with `--exclude`. If it stops at the limit, Pinax prints the command to
+get more.
 
 ## "I added it but `search_pages` returns nothing"
 
@@ -102,18 +118,25 @@ Three things to check, in order:
    `docs` arg searches across every manifest. Pass `docs: "stripe"` to
    narrow.
 
+## An agent still uses the old version
+
+A running server keeps the version it started with. After upgrading Pinax, restart
+your MCP client.
+
 ## Errors you might see
 
-| Message                                          | What it means                                                                              |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `preflight: density below threshold`             | The homepage looked like an SPA shell. Set `JINA_API_KEY` and rerun, or `--no-preflight`.  |
-| `JINA_API_KEY not set; manifest not written`     | You hit a JS SPA without a renderer key. Follow the 3-step hint the CLI printed.           |
-| `RENDERER_UNAVAILABLE` (from `get_page`)         | The MCP server is missing `JINA_API_KEY` in its launch env. Add it and restart the client. |
-| `RENDERER_FAILED` (from `get_page`)              | Jina Reader errored (invalid key, rate limit, upstream 5xx). Check `pinax serve` stderr.   |
-| `manifest <name> already exists`                 | Use `pinax refresh <name>` instead, or `pinax remove <name>` and re-add.                   |
-| `discovery: no llms.txt, no sitemap, BFS failed` | The site has no machine-readable index and links are JS-only. Try `--renderer=auto`.       |
-| `get_page: 404`                                  | A URL drifted out of the docs site. Re-run `pinax refresh <name>`.                         |
-| `cache: WAL checkpoint failed`                   | `~/.pinax/cache.db` is on a filesystem without proper locking. Move it.                    |
+| Message                                                | What it means                                                                                 |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `JINA_API_KEY not set; manifest not written`           | The site only loads in a browser. Follow the steps Pinax printed.                             |
+| `content-density check failed; manifest not written`   | The pages have too little text. Remove `--renderer=off`, or try `--no-preflight`.             |
+| `RENDERER_UNAVAILABLE` (from `get_page`)               | The MCP server is missing `JINA_API_KEY` in its launch env. Add it and restart the client.    |
+| `RENDERER_FAILED` (from `get_page`)                    | Jina Reader failed: a wrong key, too many requests, or an error on its side.                  |
+| `HTTP_404` (from `get_page`)                           | The page has moved. Run `pinax refresh <name>`.                                               |
+| `no pages found under <url>`                           | No page list, and no links Pinax could follow. Check the address, or try the docs' main page. |
+| `"<name>" is not a URL and not in the catalog`         | Run `pinax catalog list` to see the names, or use the site's address.                         |
+| `manifest "<name>" not found`                          | Nothing is saved under that name. `pinax list` shows what is.                                 |
+| `another pinax process is indexing the text of <name>` | Wait for it to finish. A search can start indexing in the background.                         |
+| `no history for <name> yet`                            | `pinax diff` needs a `pinax refresh <name>` first, and shows changes from the one after that. |
 
 Most everything else surfaces with a context line; copy the full output
 into a GitHub issue with the URL you ran against.
@@ -124,9 +147,8 @@ The nuclear option, when you want a clean slate:
 
 ```sh
 pinax cache clear
-rm -rf ~/.pinax/servers/<name>
+pinax remove <name>
 pinax add <name>
 ```
 
-You won't lose anything except indexed manifests - the catalog is
-compiled into the binary.
+This also deletes the site's change history.

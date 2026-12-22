@@ -35,20 +35,21 @@ make test
 
 ### Useful commands
 
-| Command                 | What it does                                   |
-| ----------------------- | ---------------------------------------------- |
-| `make build`            | Build the `pinax` binary to `./bin/pinax`      |
-| `make test`             | Unit tests with `-race`, 120 s timeout         |
-| `make test-integration` | Network-touching integration tests (build tag) |
-| `make vet`              | `go vet ./...`                                 |
-| `make fmt`              | `gofmt -s -w .`                                |
-| `make tidy`             | `go mod tidy`                                  |
+| Command          | What it does                              |
+| ---------------- | ----------------------------------------- |
+| `make build`     | Build the `pinax` binary to `./bin/pinax` |
+| `make test`      | Unit tests with `-race`, 120 s timeout    |
+| `make lint`      | `golangci-lint run`                       |
+| `make vulncheck` | `govulncheck`                             |
+| `make vet`       | `go vet ./...`                            |
+| `make fmt`       | `gofmt -s -w .`                           |
+| `make tidy`      | `go mod tidy`                             |
 
 ### Running it end-to-end locally
 
 ```sh
-./bin/pinax add https://docs.convex.dev
-./bin/pinax serve convex-docs --http --port 8423
+./bin/pinax add https://docs.convex.dev --name convex
+./bin/pinax serve convex --http --port 8423
 # Open http://localhost:8423/ for the log viewer
 ```
 
@@ -57,8 +58,9 @@ make test
 - **Format with `gofmt -s`.** CI rejects unformatted code.
 - **Errors are values.** Wrap with `fmt.Errorf("operation: %w", err)`; do not
   swallow.
-- **Comments are sparing.** Prefer self-documenting names. Add a one-liner
-  when intent is non-obvious; do not narrate code in block comments.
+- **Comments go above declarations only**: functions, types, constants and
+  variables. Don't put them inside functions, between struct fields or at the end
+  of a line. Prefer clear names, and explain why rather than what.
 - **No `panic` in library code.** `cmd/pinax` may exit; `internal/*` returns
   errors.
 - **Validate at boundaries only.** Don't re-validate args between internal
@@ -78,10 +80,11 @@ Every behaviour change ships with a test. We use the standard library
 - **Unit tests** (`make test`) must pass with `-race` and complete in
   under 120 s. Use `httptest.NewServer` for HTTP behaviour; do not hit the
   network.
-- **Integration tests** (`make test-integration`) live behind the
-  `//go:build integration` tag and may make real network calls. Keep them
-  deterministic — pin to URLs that change slowly and assert on stable
-  invariants (page count > N, section names contain X).
+- **Real sites** are checked by the weekly canary, in
+  `.github/workflows/canary.yml`. To add one, edit `.github/canary-sites.yml`.
+  Run it on a branch with `gh workflow run canary --ref <branch>`.
+- **Changes to search** need the scores from [eval/README.md](eval/README.md)
+  before and after.
 - **Bug fixes ship with a regression test** that fails before the fix and
   passes after. Reference the issue in the test name when relevant.
 
@@ -98,31 +101,51 @@ We use [Conventional Commits](https://www.conventionalcommits.org/):
 ```
 feat(crawler): filter sitemap URLs by base path
 fix(tools): tokenize natural-language queries
-docs: explain the four-tool design
+docs: explain how sections are chosen
 test(cache): cover sub-second TTLs
-chore: bump golang.org/x/net to v0.31.0
+chore: bump golang.org/x/net to v0.64.0
 ```
 
 Scopes match the top-level `internal/*` package or `cmd/pinax`.
+
+Sign off every commit with `git commit -s`. It adds a `Signed-off-by` line, which
+says you have the right to submit the code
+([Developer Certificate of Origin](https://developercertificate.org/)). The DCO
+check fails without it.
 
 ## Pull request checklist
 
 Before opening a PR, make sure:
 
-- [ ] `make fmt vet test` passes locally
+- [ ] `make fmt vet test lint` passes locally
+- [ ] Every commit is signed off (`git commit -s`)
 - [ ] New behaviour has a test; bug fixes have a regression test
 - [ ] No new dependencies, or justification in the PR description
 - [ ] No changes to `go.mod` other than what your code requires
-- [ ] `README.md` updated if you changed user-visible behaviour
+- [ ] `README.md`, the matching page in `website/src/content/docs/`, and
+      `CHANGELOG.md` (under `## Unreleased`) updated if users will notice
 - [ ] Commit messages follow Conventional Commits
 - [ ] PR description explains the _why_, not just the _what_
+
+## Releasing
+
+For maintainers:
+
+1. In `CHANGELOG.md`, rename `## Unreleased` to `## vX.Y.Z (D Month YYYY)`. The
+   release fails if the tag has no section.
+2. Merge it once every check passes. This also publishes the website.
+3. Tag the merge commit on `main`, for example
+   `git tag -a v1.2.3 -m "v1.2.3: ..."`, and push the tag.
+
+GitHub Actions then builds the binaries, publishes the release with that section as
+its notes, and updates the Homebrew formula.
 
 ## Reporting bugs
 
 Open an issue with:
 
 1. Pinax version (`pinax --version`)
-2. Go version (`go version`) and OS
+2. Your OS and version
 3. The exact command and the docs URL involved
 4. Expected vs actual behaviour
 5. Relevant lines from `~/.pinax/calls.db` (visible in the log UI) or the

@@ -16,7 +16,8 @@ This page is the short version.
 - `golangci-lint` (for `make lint`).
 - `govulncheck` (for `make vulncheck`).
 
-Optional: Node 22 + pnpm 9 if you want to work on the [website](https://pinax.dev).
+Optional: Node 22.23.4 or newer, and pnpm, if you want to work on the
+[website](https://pinax.dev).
 
 ## Building
 
@@ -40,21 +41,21 @@ make vet             # go vet ./...
 make fmt             # gofmt -s -w .
 ```
 
-Network-touching integration tests are tagged and only run when you ask:
-
-```sh
-make test-integration
-```
-
-CI runs the full matrix on every PR.
+Tests never touch the network. A separate weekly job, the canary, checks real docs
+sites. CI runs the tests on macOS and Linux, plus lint and `govulncheck`, on every
+PR.
 
 ## PR checklist
 
 Before you open a pull request:
 
-- [ ] `make test`, `make lint`, `make vet` all green.
-- [ ] New behaviour covered by a unit test (table-driven if it makes
-      sense). Network-touching paths get an `_integration_test.go` file.
+- [ ] `make fmt vet test lint` all green.
+- [ ] Every commit is signed off with `git commit -s`. The DCO check needs it.
+- [ ] New behaviour covered by a unit test, using `httptest` for HTTP.
+- [ ] Comments only above declarations, never inside functions.
+- [ ] `CHANGELOG.md` updated under `## Unreleased`.
+- [ ] For a change to search, the [evaluation](https://github.com/desmondsanctity/pinax/blob/main/eval/README.md)
+      before and after.
 - [ ] Public-API changes are reflected in `README.md` _and_ in the matching
       page under `website/src/content/docs/`.
 - [ ] Conventional Commits in the PR title (`feat:`, `fix:`, `chore:`,

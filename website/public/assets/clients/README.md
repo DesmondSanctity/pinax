@@ -8,7 +8,8 @@ Suggested filenames:
 - `claude-desktop.png` - config file open in an editor + the plug icon
   in Claude Desktop's conversation header.
 - `claude-code.png` - terminal showing `claude mcp add pinax -- pinax
-  serve` followed by `claude mcp list`.
+serve` followed by `claude mcp list`.
+- `opencode.png` - terminal showing `opencode mcp list`.
 - `cursor.png` - Cursor settings panel with the MCP servers list.
 - `windsurf.png` - Windsurf Cascade panel listing the Pinax MCP tools.
 - `cline.png` - Cline MCP servers panel inside VS Code.
