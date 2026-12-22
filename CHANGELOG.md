@@ -6,7 +6,7 @@ planned next is in the [roadmap](ROADMAP.md).
 
 Each section below is also published as that version's GitHub release notes.
 
-## Unreleased
+## v0.9.0 (22 December 2026)
 
 Go projects get the docs for every package they use.
 
