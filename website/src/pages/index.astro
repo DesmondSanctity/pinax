@@ -1,4 +1,5 @@
 ---
+import { Icon } from 'astro-icon/components';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import Finder from '~/components/marketing/Finder.svelte';
 import CommandCard from '~/components/primitives/CommandCard.astro';
@@ -32,7 +33,7 @@ import { installPrompt, site } from '~/lib/site';
 
   <section class="container-page py-20 md:pt-28 md:pb-26">
     <h2 class="display-2 max-w-[15em]">Three steps from a docs site to an answer</h2>
-    <ol class="mt-14 grid gap-x-10 gap-y-12 md:grid-cols-3">
+    <ol class="mt-14 grid gap-x-10 gap-y-12 lg:grid-cols-3">
       {
         steps.map((step, i) => (
           <li class="min-w-0">
@@ -68,7 +69,10 @@ import { installPrompt, site } from '~/lib/site';
                 href={client.docsHref}
                 class="text-fg group flex min-h-14 items-center justify-between gap-4 text-[21px]"
               >
-                <span>{client.label}</span>
+                <span class="inline-flex items-center gap-4">
+                  <Icon name={client.icon} width={24} height={24} aria-hidden="true" />
+                  {client.label}
+                </span>
                 <span class="text-[16px] underline group-hover:no-underline">Setup guide</span>
               </a>
             </li>
@@ -96,7 +100,25 @@ import { installPrompt, site } from '~/lib/site';
 
   <section id="install" class="bg-primary text-bg">
     <div class="container-page grid items-center gap-x-16 gap-y-10 py-20 md:grid-cols-2 md:py-24">
-      <h2 class="display-2">Paste this to your agent. It does the rest.</h2>
+      <div>
+        <h2 class="display-2">Paste this to your agent. It does the rest.</h2>
+        <ul class="mt-8 -ml-2.5 flex flex-wrap sm:gap-x-2">
+          {
+            clients.map((client) => (
+              <li>
+                <a
+                  href={client.docsHref}
+                  title={client.label}
+                  aria-label={`${client.label} setup guide`}
+                  class="text-bg hover:bg-primary-hover hover:text-bg focus-visible:outline-bg flex size-12 items-center justify-center"
+                >
+                  <Icon name={client.icon} width={28} height={28} aria-hidden="true" />
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
       <div class="bg-bg text-fg min-w-0 p-5 sm:p-7">
         <p class="font-mono text-[16px] leading-relaxed [overflow-wrap:anywhere]">{installPrompt}</p>
         <div class="mt-6">

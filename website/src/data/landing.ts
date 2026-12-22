@@ -53,16 +53,16 @@ export const steps: readonly Step[] = [
   {
     verb: 'Add',
     command: 'pinax add stripe',
-    body: 'Pick a name from the catalog or paste any docs URL. Pinax finds the pages through llms.txt or the sitemap, or by following links, and indexes their text on your machine.',
+    body: 'Pick a name from the catalog or paste any docs URL. Pinax finds its pages and indexes them on your machine.',
   },
   {
     verb: 'Serve',
     command: 'pinax serve',
-    body: 'A local MCP server talks to your client over stdio. Pages are fetched live, so what your agent reads is what the docs site serves today.',
+    body: 'A local MCP server talks to your client over stdio. Pages are fetched live, so your agent reads today’s docs.',
   },
   {
     verb: 'Use',
     command: 'search_pages, then get_page',
-    body: 'Your client gets six focused tools. It searches the text of every page, fetches just the part it needs, and can see what changed. No vectors, no retraining.',
+    body: 'Your client gets six focused tools to search every page and read just the part it needs. No vectors, no retraining.',
   },
 ];
