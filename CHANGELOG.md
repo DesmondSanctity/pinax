@@ -6,6 +6,12 @@ planned next is in the [roadmap](ROADMAP.md).
 
 Each section below is also published as that version's GitHub release notes.
 
+## Unreleased
+
+- **Older sites index themselves:** when an agent searches a site that has no page text yet, Pinax answers from titles and indexes the text in the background. You no longer need to run `pinax refresh` on each one. Sites that use Jina still need it, so Pinax doesn't spend your quota without asking.
+- **Recovers from a crash:** if Pinax was killed while indexing, search and `pinax refresh` could fail with "attempt to write a readonly database". Both now carry on from where it stopped.
+- **One at a time:** two Pinax processes no longer index the same site at once.
+
 ## v0.6.0 (22 December 2026)
 
 Search now looks inside pages, not just at their titles.

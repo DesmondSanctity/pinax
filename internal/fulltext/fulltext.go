@@ -90,6 +90,22 @@ func Exists(name string) bool {
 	return err == nil
 }
 
+// Complete reports whether name has a text index that covers all its pages. It
+// is false when there is none, or while one is being built or was interrupted.
+func Complete(name string) (bool, error) {
+	db, err := openRead(name)
+	if errors.Is(err, ErrMissing) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = db.Close() }()
+	var done bool
+	err = db.QueryRow(`SELECT EXISTS (SELECT 1 FROM meta WHERE key = 'complete' AND value = 1)`).Scan(&done)
+	return done, err
+}
+
 // Delete removes the text index for name. A missing file is not an error.
 func Delete(name string) error {
 	p, err := Path(name)
@@ -252,7 +268,8 @@ func matchExpr(query string) string {
 	return strings.Join(useful, " OR ")
 }
 
-// openRead opens name's index without creating or changing it.
+// openRead opens name's index without creating it. The mode is rw because SQLite
+// can't undo a half-finished write, left by a killed process, in ro mode.
 func openRead(name string) (*sql.DB, error) {
 	p, err := Path(name)
 	if err != nil {
@@ -264,7 +281,7 @@ func openRead(name string) (*sql.DB, error) {
 		}
 		return nil, err
 	}
-	db, err := open(p, "ro")
+	db, err := open(p, "rw")
 	if err != nil {
 		return nil, err
 	}

@@ -136,7 +136,9 @@ a passing mention beating a page about the topic. Words are stemmed, so
 "throttling" finds "throttled".
 
 Pages are stored as they arrive, so an interrupted `pinax add` can be
-continued with `pinax refresh`. The index is a snapshot from the last
+continued with `pinax refresh`. The server also builds a missing or
+unfinished index in the background when a site is searched, and a lock file
+keeps two processes from indexing the same site at once. The index is a snapshot from the last
 refresh; `get_page` still fetches the live page. Sites without a text index
 fall back to a BM25 index over titles and URLs, then to fuzzy matching.
 

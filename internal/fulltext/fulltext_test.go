@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"pinax/internal/crawler"
 	"pinax/internal/manifest"
@@ -227,5 +229,90 @@ func TestBuild_HomeWithSpaces(t *testing.T) {
 	build(t, s.manifest("/a"))
 	if hits := search(t, "zebra"); len(hits) != 1 || !Exists("site") {
 		t.Errorf("hits = %+v", hits)
+	}
+}
+
+func TestComplete_OnlyAfterAFinishedBuild(t *testing.T) {
+	s := newSite(t, map[string]string{"/a": "# Alpha\n\ntext\n", "/b": "# Beta\n\ntext\n"})
+	m := s.manifest("/a", "/b")
+	check := func(want bool) {
+		t.Helper()
+		if done, err := Complete("site"); err != nil || done != want {
+			t.Fatalf("Complete = %v, %v, want %v", done, err, want)
+		}
+	}
+	check(false)
+	ctx, cancel := context.WithCancel(context.Background())
+	_, _ = Build(ctx, m, Options{Concurrency: 1, Progress: func(int, int) { cancel() }})
+	check(false)
+	build(t, m)
+	check(true)
+}
+
+func TestBuild_OneAtATimePerSite(t *testing.T) {
+	s := newSite(t, map[string]string{"/a": "# Alpha\n\ntext\n"})
+	m := s.manifest("/a")
+	unlock, err := lock("site")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Build(context.Background(), m, Options{}); !errors.Is(err, ErrBusy) {
+		t.Fatalf("err = %v, want ErrBusy", err)
+	}
+	unlock()
+	build(t, m)
+
+	if _, err := lock("site"); err != nil {
+		t.Fatal(err)
+	}
+	p, _ := Path("site")
+	old := time.Now().Add(-2 * lockExpiry)
+	if err := os.Chtimes(p+".lock", old, old); err != nil {
+		t.Fatal(err)
+	}
+	build(t, m)
+}
+
+// A process killed while writing leaves a rollback journal next to the index.
+func TestSearch_RecoversAfterAKilledWrite(t *testing.T) {
+	s := newSite(t, map[string]string{"/a": "# Alpha\n\nzebra\n"})
+	m := s.manifest("/a")
+	build(t, m)
+	p, _ := Path("site")
+
+	db, err := open(p, "rw")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	for _, q := range []string{
+		`PRAGMA cache_size = 1`,
+		`BEGIN`,
+		`UPDATE meta SET value = 0`,
+		`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i < 2000)
+			INSERT INTO pages (url, title, category) SELECT 'u' || i, hex(randomblob(100)), '' FROM n`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	killed, _ := Path("killed")
+	for _, suffix := range []string{"", "-journal"} {
+		data, err := os.ReadFile(p + suffix)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(killed+suffix, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	hits, err := Search("killed", "zebra", 5)
+	if err != nil || len(hits) != 1 {
+		t.Fatalf("hits = %+v, err = %v", hits, err)
+	}
+	m.Name = "killed"
+	if stats := build(t, m); stats.Read != 1 {
+		t.Errorf("stats = %+v", stats)
 	}
 }

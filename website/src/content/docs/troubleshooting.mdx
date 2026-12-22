@@ -95,8 +95,9 @@ Three things to check, in order:
 1. Did `pinax add` actually finish? `pinax list` should show a page count
    > 0.
 2. Does `pinax list` mark the site `titles only`? Then page text isn't
-   searched. Run `pinax refresh <name>` to index it, or add the site again
-   without `--titles-only`.
+   searched. An agent's first search starts indexing it, or run
+   `pinax refresh <name>` to do it now. If you used `--titles-only`, add the
+   site again without it.
 3. Are you scoping correctly? In a unified server, `search_pages` with no
    `docs` arg searches across every manifest. Pass `docs: "stripe"` to
    narrow.
