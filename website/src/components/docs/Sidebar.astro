@@ -4,26 +4,20 @@ import { docsGroups } from '~/data/docsNav';
 const path = Astro.url.pathname;
 ---
 
-<nav aria-label="Docs navigation" class="text-sm">
+<nav aria-label="Docs navigation">
   {
     docsGroups.map((group) => (
-      <div class="mb-6">
-        <p
-          class="mb-2 text-[11px] font-semibold tracking-[0.14em] uppercase"
-          style="color: var(--color-muted)"
-        >
-          {group.label}
-        </p>
-        <ul class="space-y-1.5">
+      <div class="mt-6">
+        <p class="mb-1.5 font-semibold">{group.label}</p>
+        <ul>
           {group.items.map((item) => {
             const href = `/docs/${item.slug}`;
-            const active = path === href;
             return (
               <li>
                 <a
                   href={href}
-                  class="block rounded px-2 py-1 transition-colors hover:bg-[color:var(--color-panel)]"
-                  style={`color: ${active ? 'var(--color-primary)' : 'var(--color-fg)'}; font-weight: ${active ? '600' : '400'}`}
+                  class="menu-link"
+                  aria-current={path === href ? 'page' : undefined}
                 >
                   {item.label}
                 </a>

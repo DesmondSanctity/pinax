@@ -9,21 +9,12 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
 
 {
   items.length > 0 && (
-    <nav aria-label="On this page" class="text-sm">
-      <p
-        class="mb-2 text-[11px] font-semibold tracking-[0.14em] uppercase"
-        style="color: var(--color-muted)"
-      >
-        On this page
-      </p>
-      <ul class="space-y-1.5">
+    <nav aria-label="On this page" data-toc>
+      <p class="mb-2 font-semibold">On this page</p>
+      <ul>
         {items.map((h) => (
-          <li class={h.depth === 3 ? 'pl-3' : ''}>
-            <a
-              href={`#${h.slug}`}
-              class="block truncate transition-colors hover:text-[color:var(--color-primary)]"
-              style="color: var(--color-muted)"
-            >
+          <li class={h.depth === 3 ? 'pl-4' : ''}>
+            <a href={`#${h.slug}`} class="menu-link">
               {h.text}
             </a>
           </li>
@@ -32,3 +23,25 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
     </nav>
   )
 }
+
+<script>
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc] a')];
+  const headings = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+
+  /** Marks the last heading above the top third of the window, or the last one at the page's end. */
+  function mark() {
+    const atEnd = window.innerHeight + window.scrollY >= document.body.scrollHeight - 2;
+    const passed = headings.findLastIndex((h) => h && h.getBoundingClientRect().top < innerHeight / 3);
+    const current = atEnd && window.scrollY > 0 ? links.length - 1 : passed;
+    links.forEach((a, i) => {
+      if (i === current) a.setAttribute('aria-current', 'location');
+      else a.removeAttribute('aria-current');
+    });
+  }
+
+  if (links.length > 0) {
+    addEventListener('scroll', mark, { passive: true });
+    addEventListener('resize', mark);
+    mark();
+  }
+</script>

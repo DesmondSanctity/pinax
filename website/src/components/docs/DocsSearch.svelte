@@ -7,12 +7,12 @@
     meta: { title?: string };
   };
 
-  let { compact = false }: { compact?: boolean } = $props();
-
   let query = $state('');
   let results: Result[] = $state([]);
   let open = $state(false);
+  let dialog: HTMLDialogElement | undefined = $state();
   let loading = $state(false);
+  let unavailable = $state(false);
   let pagefind: { search: (q: string) => Promise<{ results: { data: () => Promise<Result> }[] }> } | null = null;
 
   async function ensureLoaded() {
@@ -37,8 +37,10 @@
     await ensureLoaded();
     if (!pagefind) {
       loading = false;
+      unavailable = true;
       return;
     }
+    unavailable = false;
     const search = await pagefind.search(q);
     const data = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
     results = data;
@@ -50,209 +52,159 @@
     run();
   });
 
+  $effect(() => {
+    if (open) dialog?.showModal();
+    else dialog?.close();
+  });
+
   onMount(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
         open = true;
-        setTimeout(() => document.getElementById('pinax-docs-search-input')?.focus(), 0);
       }
-      if (e.key === 'Escape') open = false;
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 </script>
 
-<button
-  type="button"
-  class="search-trigger"
-  class:compact
-  onclick={() => {
-    open = true;
-    setTimeout(() => document.getElementById('pinax-docs-search-input')?.focus(), 0);
-  }}
-  aria-label="Search docs"
->
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
-    <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-  </svg>
-  <span class="label">Search docs</span>
+<button type="button" class="trigger" onclick={() => (open = true)}>
+  Search the docs
   <kbd>⌘K</kbd>
 </button>
 
-{#if open}
-  <div
-    class="backdrop"
-    role="presentation"
-    onclick={(e) => {
-      if (e.target === e.currentTarget) open = false;
-    }}
-  >
-    <div class="dialog" role="dialog" aria-modal="true" aria-label="Search docs">
-      <div class="dialog-input">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
-          <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-        </svg>
-        <input
-          id="pinax-docs-search-input"
-          type="search"
-          placeholder="Search the docs…"
-          bind:value={query}
-          autocomplete="off"
-          spellcheck="false"
-        />
-        <button class="esc" type="button" onclick={() => (open = false)}>Esc</button>
-      </div>
-      <div class="dialog-body">
-        {#if loading}
-          <p class="hint">Searching…</p>
-        {:else if query.trim() === ''}
-          <p class="hint">Type to search across every page.</p>
-        {:else if results.length === 0}
-          <p class="hint">No results.</p>
-        {:else}
-          <ul>
-            {#each results as r}
-              <li>
-                <a href={r.url}>
-                  <span class="title">{r.meta?.title ?? r.url}</span>
-                  <span class="excerpt">{@html r.excerpt}</span>
-                </a>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      </div>
-    </div>
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+<dialog
+  bind:this={dialog}
+  aria-label="Search the docs"
+  onclose={() => (open = false)}
+  onclick={(e) => {
+    if (e.target === dialog) open = false;
+  }}
+>
+  <div class="bar">
+    <input
+      type="text"
+      enterkeyhint="search"
+      aria-label="Search the docs"
+      placeholder="Search the docs"
+      bind:value={query}
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <button type="button" class="close" onclick={() => (open = false)}>Close</button>
   </div>
-{/if}
+  <div class="results" aria-live="polite">
+    {#if loading}
+      <p class="hint">Searching…</p>
+    {:else if unavailable}
+      <p class="hint">Search couldn’t load. Reload the page to try again.</p>
+    {:else if query.trim() === ''}
+      <p class="hint">Type to search every page.</p>
+    {:else if results.length === 0}
+      <p class="hint">Nothing matches “{query}”. Try fewer or different words.</p>
+    {:else}
+      <ul>
+        {#each results as r}
+          <li>
+            <a href={r.url}>
+              <span class="title">{r.meta?.title ?? r.url}</span>
+              <span class="excerpt">{@html r.excerpt}</span>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
+</dialog>
 
 <style>
-  .search-trigger {
-    display: inline-flex;
+  .trigger {
+    display: flex;
     align-items: center;
-    gap: 0.5rem;
-    height: 32px;
-    padding: 0 0.65rem;
-    border-radius: 6px;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--color-primary);
+    font-size: 16px;
+  }
+  .trigger:hover {
     background: var(--color-panel);
-    border: 1px solid var(--color-hairline);
-    color: var(--color-muted);
-    font: inherit;
-    font-size: 0.8rem;
-    cursor: pointer;
-    transition: border-color 0.15s;
-  }
-  .search-trigger:hover {
-    border-color: var(--color-fg);
-  }
-  .search-trigger.compact .label {
-    display: none;
-  }
-  .label {
-    flex: 1;
-    text-align: left;
   }
   kbd {
-    font-family: var(--font-mono);
-    font-size: 0.65rem;
-    padding: 1px 5px;
-    border-radius: 3px;
-    border: 1px solid var(--color-hairline);
-    background: var(--color-bg);
+    font-size: 14px;
     color: var(--color-muted);
   }
-
-  .backdrop {
-    position: fixed;
-    inset: 0;
-    background: color-mix(in srgb, var(--color-fg) 35%, transparent);
-    z-index: 100;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding: 6rem 1rem 1rem;
+  @media (hover: none) {
+    kbd {
+      display: none;
+    }
   }
-  .dialog {
-    width: 100%;
-    max-width: 560px;
+  dialog {
+    width: min(620px, calc(100vw - 32px));
+    max-width: none;
+    margin: 12vh auto auto;
+    padding: 0;
     background: var(--color-bg);
-    border: 1px solid var(--color-hairline);
-    border-radius: 10px;
-    box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.25);
-    overflow: hidden;
-  }
-  .dialog-input {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.85rem 1rem;
-    border-bottom: 1px solid var(--color-hairline);
-    color: var(--color-muted);
-  }
-  .dialog-input input {
-    flex: 1;
-    border: none;
-    outline: none;
-    background: transparent;
-    font: inherit;
-    font-size: 0.95rem;
     color: var(--color-fg);
   }
-  .esc {
-    border: 1px solid var(--color-hairline);
-    background: var(--color-panel);
-    border-radius: 4px;
-    padding: 2px 6px;
-    font-size: 0.7rem;
-    color: var(--color-muted);
-    cursor: pointer;
+  dialog::backdrop {
+    background: rgb(14 26 61 / 60%);
   }
-  .dialog-body {
+  .bar {
+    display: flex;
+    border-bottom: 1px solid var(--color-primary);
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: 56px;
+    padding: 0 20px;
+    font-size: 18px;
+  }
+  input:focus-visible {
+    outline-offset: -3px;
+  }
+  .close {
+    padding: 0 20px;
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  .results {
     max-height: 60vh;
     overflow-y: auto;
   }
   .hint {
-    padding: 1rem;
-    color: var(--color-muted);
-    font-size: 0.85rem;
+    padding: 18px 20px;
   }
-  .dialog-body ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-  .dialog-body li + li {
+  li + li {
     border-top: 1px solid var(--color-hairline);
   }
-  .dialog-body a {
+  .results a {
     display: block;
-    padding: 0.75rem 1rem;
+    padding: 14px 20px;
     color: var(--color-fg);
-    text-decoration: none;
   }
-  .dialog-body a:hover {
+  .results a:hover {
     background: var(--color-panel);
+  }
+  .results a:focus-visible {
+    outline-offset: -3px;
   }
   .title {
     display: block;
-    font-family: var(--font-serif);
-    font-size: 0.95rem;
-    margin-bottom: 0.2rem;
+    font-weight: 600;
   }
   .excerpt {
     display: block;
-    font-size: 0.8rem;
-    color: var(--color-muted);
+    font-size: 16px;
     line-height: 1.45;
   }
-  :global(.dialog-body mark) {
-    background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  .excerpt :global(mark) {
+    background: var(--color-found);
     color: inherit;
-    padding: 0 2px;
-    border-radius: 2px;
   }
 </style>

@@ -1,14 +1,16 @@
 export const site = {
   name: 'Pinax',
-  tagline: 'Any docs site. A local MCP server. Under a minute.',
+  tagline: 'Any docs site. A local MCP server.',
   url: 'https://pinax.dev',
   repo: 'https://github.com/desmondsanctity/pinax',
   releases: 'https://github.com/desmondsanctity/pinax/releases',
   brewTap: 'desmondsanctity/tap/pinax',
-  goModule: 'github.com/desmondsanctity/pinax/cmd/pinax',
   description:
-    'Pinax crawls a public documentation site, indexes its structure, and exposes it to any MCP client as four focused tools. Pages are fetched live, so what your agent reads is what the docs site serves today.',
+    'Pinax indexes a documentation site on your machine and gives it to your coding agent as six focused tools. Your agent finds the right page, then reads only the part it needs.',
 } as const;
+
+/** What people paste into their agent. The steps it follows are in public/install.md. */
+export const installPrompt = `Install Pinax by following ${site.url}/install.md. Add the docs for this project and connect yourself to it.`;
 
 export const nav = {
   top: [

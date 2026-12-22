@@ -1,20 +1,115 @@
 ---
-import MarketingLayout from '~/layouts/MarketingLayout.astro';
-import Hero from '~/components/marketing/Hero.astro';
-import StatsTrio from '~/components/marketing/StatsTrio.astro';
-import HowItWorks from '~/components/marketing/HowItWorks.astro';
-import InstallBlock from '~/components/marketing/InstallBlock.astro';
-import ClientMatrix from '~/components/marketing/ClientMatrix.astro';
-import Faq from '~/components/marketing/Faq.astro';
-import FinalCta from '~/components/marketing/FinalCta.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Finder from '~/components/marketing/Finder.svelte';
+import CommandCard from '~/components/primitives/CommandCard.astro';
+import CopyButton from '~/components/primitives/CopyButton.svelte';
+import { catalog } from '~/data/catalog';
+import { clients } from '~/data/clients';
+import { faq } from '~/data/faq';
+import { examples, steps } from '~/data/landing';
+import { installPrompt, site } from '~/lib/site';
 ---
 
-<MarketingLayout>
-  <Hero />
-  <StatsTrio />
-  <HowItWorks />
-  <InstallBlock />
-  <ClientMatrix />
-  <Faq />
-  <FinalCta />
-</MarketingLayout>
+<BaseLayout>
+  <section
+    class="container-page grid items-end gap-x-16 gap-y-8 pt-10 pb-12 lg:grid-cols-[minmax(0,1fr)_390px] lg:pt-14"
+  >
+    <h1 class="display-1">Any docs site.<br />A local MCP server.</h1>
+    <div class="flex flex-col gap-6">
+      <p class="max-w-[34em] text-[19px] leading-normal">{site.description}</p>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <CopyButton client:load primary text={installPrompt} label="Copy the install prompt" />
+        <a href="/docs/quick-start" class="inline-flex min-h-11 items-center underline">
+          Read the quick start
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="How Pinax finds an answer">
+    <Finder client:load examples={examples} />
+  </section>
+
+  <section class="container-page py-20 md:pt-28 md:pb-26">
+    <h2 class="display-2 max-w-[15em]">Three steps from a docs site to an answer</h2>
+    <ol class="mt-14 grid gap-x-10 gap-y-12 md:grid-cols-3">
+      {
+        steps.map((step, i) => (
+          <li class="min-w-0">
+            <h3 class="display-3">
+              {i + 1}. {step.verb}
+            </h3>
+            <p class="bg-panel my-3.5 px-3.5 py-3 font-mono text-[15px]">{step.command}</p>
+            <p class="max-w-[32em]">{step.body}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="bg-panel">
+    <div class="container-page grid gap-x-16 gap-y-12 py-20 md:grid-cols-2 md:py-22">
+      <div>
+        <h2 class="display-2">Works with the agent you already use</h2>
+        <p class="mt-5 max-w-[30em]">
+          Every client has a setup guide. In a project, <code class="text-[15px]">pinax init</code> reads
+          your dependencies, adds their docs, and connects Claude Code, Cursor and OpenCode for you.
+        </p>
+        <p class="mt-5 max-w-[30em]">
+          <a href="/catalog" class="underline">{catalog.length} docs sites are in the catalog</a>, and
+          you can add each one by name. There is no Pinax cloud: the index stays on your machine.
+        </p>
+      </div>
+      <ul>
+        {
+          clients.map((client) => (
+            <li class="border-primary border-t">
+              <a
+                href={client.docsHref}
+                class="text-fg group flex min-h-14 items-center justify-between gap-4 text-[21px]"
+              >
+                <span>{client.label}</span>
+                <span class="text-[16px] underline group-hover:no-underline">Setup guide</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="container-page grid gap-x-16 gap-y-10 py-20 md:grid-cols-2 md:py-26">
+    <h2 class="display-2">Common questions</h2>
+    <div class="min-w-0">
+      {
+        faq.map((item, i) => (
+          <details open={i === 0} class="border-hairline border-t py-1.5 pl-6">
+            <summary class="min-h-12 cursor-pointer list-outside py-3 text-[20px] leading-snug font-medium">
+              {item.q}
+            </summary>
+            <p class="max-w-[38em] pb-4.5">{item.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+
+  <section id="install" class="bg-primary text-bg">
+    <div class="container-page grid items-center gap-x-16 gap-y-10 py-20 md:grid-cols-2 md:py-24">
+      <h2 class="display-2">Paste this to your agent. It does the rest.</h2>
+      <div class="bg-bg text-fg min-w-0 p-5 sm:p-7">
+        <p class="font-mono text-[16px] leading-relaxed [overflow-wrap:anywhere]">{installPrompt}</p>
+        <div class="mt-6">
+          <CopyButton client:visible primary text={installPrompt} label="Copy the install prompt" />
+        </div>
+        <h3 class="mt-8 mb-2 font-medium">Or install it yourself</h3>
+        <CommandCard command={`brew install ${site.brewTap}`} />
+        <p class="mt-3 text-[16px]">
+          Without Homebrew, <a href={`${site.releases}/latest`} class="underline"
+            >download it for macOS, Linux or Windows</a
+          >.
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

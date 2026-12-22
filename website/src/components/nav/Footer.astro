@@ -1,31 +1,27 @@
 ---
 import { site } from '~/lib/site';
 
-const year = new Date().getFullYear();
+const links = [
+  { label: 'Docs', href: '/docs/quick-start' },
+  { label: 'Catalog', href: '/catalog' },
+  { label: 'GitHub', href: site.repo },
+  { label: 'Releases', href: site.releases },
+  { label: 'Security', href: `${site.repo}/blob/main/SECURITY.md` },
+];
 ---
 
-<footer class="hairline mt-24 border-t">
-  <div
-    class="container-page flex flex-col gap-4 py-10 text-sm sm:flex-row sm:items-center sm:justify-between"
-    style="color: var(--color-muted)"
-  >
-    <p class="flex items-center gap-2">
-      <img src="/favicon.svg" alt="" width="22" height="22" class="block" />
-      <span class="font-serif" style="color: var(--color-fg)">{site.name}</span>
-      <span class="mx-2">·</span>
-      <span>MIT © {year} Pinax contributors</span>
-    </p>
-    <nav class="flex flex-wrap gap-x-5 gap-y-2">
-      <a href="/docs/quick-start" class="hover:underline">Docs</a>
-      <a href="/catalog" class="hover:underline">Catalog</a>
-      <a href={site.repo} class="hover:underline" target="_blank" rel="noopener">GitHub</a>
-      <a href={site.releases} class="hover:underline" target="_blank" rel="noopener">Releases</a>
-      <a
-        href={`${site.repo}/blob/main/SECURITY.md`}
-        class="hover:underline"
-        target="_blank"
-        rel="noopener">Security</a
-      >
-    </nav>
+<footer class="container-page flex flex-wrap justify-between gap-x-16 gap-y-4 pt-8 pb-10">
+  <div>
+    <p>Pinax is open source under the MIT license.</p>
+    <p>In Greek, a pinax is a tablet. The Library of Alexandria’s catalogue was called the Pinakes.</p>
   </div>
+  <nav aria-label="Footer" class="flex flex-wrap gap-x-6">
+    {
+      links.map((link) => (
+        <a href={link.href} class="text-fg inline-flex min-h-11 items-center hover:underline">
+          {link.label}
+        </a>
+      ))
+    }
+  </nav>
 </footer>
