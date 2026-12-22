@@ -1,60 +1,123 @@
 {
-  "version": "2026.06.16",
+  "version": "2026.12.22",
   "entries": {
     "stripe": {
       "displayName": "Stripe",
       "url": "https://docs.stripe.com",
-      "tags": ["payments", "billing", "api"]
+      "tags": ["payments", "billing", "api"],
+      "packages": {
+        "npm": ["stripe", "@stripe/stripe-js"],
+        "pypi": ["stripe"],
+        "go": ["github.com/stripe/stripe-go"]
+      }
     },
     "react": {
       "displayName": "React",
       "url": "https://react.dev/learn",
-      "tags": ["frontend", "framework", "javascript"]
+      "tags": ["frontend", "framework", "javascript"],
+      "packages": {
+        "npm": ["react", "react-dom"]
+      },
+      "version": "19",
+      "versions": {
+        "18": "https://18.react.dev/learn",
+        "17": "https://17.reactjs.org/docs/getting-started.html"
+      }
     },
     "nextjs": {
       "displayName": "Next.js",
       "url": "https://nextjs.org/docs",
-      "tags": ["frontend", "framework", "react"]
+      "tags": ["frontend", "framework", "react"],
+      "packages": {
+        "npm": ["next"]
+      },
+      "version": "16",
+      "versions": {
+        "15": "https://nextjs.org/docs/15",
+        "14": "https://nextjs.org/docs/14",
+        "13": "https://nextjs.org/docs/13"
+      },
+      "excludes": ["/docs/13", "/docs/14", "/docs/15"]
     },
     "modal": {
       "displayName": "Modal",
-      "url": "https://modal.com",
-      "tags": ["serverless", "gpu", "compute"]
+      "url": "https://modal.com/docs",
+      "tags": ["serverless", "gpu", "compute"],
+      "packages": {
+        "pypi": ["modal"]
+      }
     },
     "convex": {
       "displayName": "Convex",
       "url": "https://docs.convex.dev",
-      "tags": ["backend", "database", "realtime"]
+      "tags": ["backend", "database", "realtime"],
+      "packages": {
+        "npm": ["convex"]
+      }
     },
     "anthropic": {
       "displayName": "Anthropic API",
       "url": "https://platform.claude.com/docs",
-      "tags": ["ai", "llm", "api"]
+      "tags": ["ai", "llm", "api"],
+      "packages": {
+        "npm": ["@anthropic-ai/sdk"],
+        "pypi": ["anthropic"]
+      }
     },
     "openai": {
       "displayName": "OpenAI API",
       "url": "https://developers.openai.com/api/docs",
-      "tags": ["ai", "llm", "api"]
+      "tags": ["ai", "llm", "api"],
+      "packages": {
+        "npm": ["openai"],
+        "pypi": ["openai"]
+      }
     },
     "supabase": {
       "displayName": "Supabase",
       "url": "https://supabase.com/docs",
-      "tags": ["backend", "database", "auth"]
+      "tags": ["backend", "database", "auth"],
+      "packages": {
+        "npm": ["@supabase/supabase-js"],
+        "pypi": ["supabase"]
+      }
     },
     "tailwind": {
       "displayName": "Tailwind CSS",
       "url": "https://tailwindcss.com/docs",
-      "tags": ["css", "frontend", "styling"]
+      "tags": ["css", "frontend", "styling"],
+      "packages": {
+        "npm": ["tailwindcss"]
+      },
+      "version": "4",
+      "versions": {
+        "3": "https://v3.tailwindcss.com/docs/installation",
+        "2": "https://v2.tailwindcss.com/docs"
+      }
     },
     "fastapi": {
       "displayName": "FastAPI",
       "url": "https://fastapi.tiangolo.com",
-      "tags": ["python", "web", "framework"]
+      "tags": ["python", "web", "framework"],
+      "packages": {
+        "pypi": ["fastapi"]
+      }
     },
     "django": {
       "displayName": "Django",
-      "url": "https://docs.djangoproject.com/en/stable/",
-      "tags": ["python", "web", "framework"]
+      "url": "https://docs.djangoproject.com/en/6.1/",
+      "tags": ["python", "web", "framework"],
+      "packages": {
+        "pypi": ["django"]
+      },
+      "version": "6.1",
+      "versions": {
+        "6.0": "https://docs.djangoproject.com/en/6.0/",
+        "5.2": "https://docs.djangoproject.com/en/5.2/",
+        "5.1": "https://docs.djangoproject.com/en/5.1/",
+        "5.0": "https://docs.djangoproject.com/en/5.0/",
+        "4.2": "https://docs.djangoproject.com/en/4.2/"
+      }
     },
     "go": {
       "displayName": "Go standard library",
@@ -75,6 +138,323 @@
       "displayName": "Model Context Protocol",
       "url": "https://modelcontextprotocol.io/docs/getting-started/intro",
       "tags": ["mcp", "ai", "tools"]
+    },
+    "vue": {
+      "displayName": "Vue",
+      "url": "https://vuejs.org/guide/introduction.html",
+      "tags": ["frontend", "framework", "javascript"],
+      "packages": {
+        "npm": ["vue"]
+      },
+      "version": "3"
+    },
+    "nuxt": {
+      "displayName": "Nuxt",
+      "url": "https://nuxt.com/docs/4.x/getting-started/introduction",
+      "tags": ["frontend", "framework", "vue"],
+      "packages": {
+        "npm": ["nuxt"]
+      },
+      "version": "4",
+      "versions": {
+        "3": "https://nuxt.com/docs/3.x/getting-started/introduction"
+      }
+    },
+    "svelte": {
+      "displayName": "Svelte",
+      "url": "https://svelte.dev/docs",
+      "tags": ["frontend", "framework", "javascript"],
+      "packages": {
+        "npm": ["svelte", "@sveltejs/kit"]
+      }
+    },
+    "angular": {
+      "displayName": "Angular",
+      "url": "https://angular.dev",
+      "tags": ["frontend", "framework", "javascript"],
+      "packages": {
+        "npm": ["@angular/core"]
+      },
+      "version": "22",
+      "versions": {
+        "21": "https://v21.angular.dev",
+        "20": "https://v20.angular.dev",
+        "19": "https://v19.angular.dev"
+      }
+    },
+    "astro": {
+      "displayName": "Astro",
+      "url": "https://docs.astro.build/en",
+      "tags": ["frontend", "framework", "content"],
+      "packages": {
+        "npm": ["astro"]
+      },
+      "version": "7",
+      "versions": {
+        "6": "https://v6.docs.astro.build/en/getting-started/",
+        "5": "https://v5.docs.astro.build/en"
+      }
+    },
+    "vite": {
+      "displayName": "Vite",
+      "url": "https://vite.dev/guide/",
+      "tags": ["build", "tooling", "javascript"],
+      "packages": {
+        "npm": ["vite"]
+      },
+      "version": "8",
+      "versions": {
+        "7": "https://v7.vite.dev/guide/",
+        "6": "https://v6.vite.dev/guide/",
+        "5": "https://v5.vite.dev/guide/"
+      }
+    },
+    "vitest": {
+      "displayName": "Vitest",
+      "url": "https://vitest.dev/guide/",
+      "tags": ["testing", "javascript"],
+      "packages": {
+        "npm": ["vitest"]
+      },
+      "version": "5",
+      "versions": {
+        "4": "https://v4.vitest.dev/guide/",
+        "3": "https://v3.vitest.dev/guide/",
+        "2": "https://v2.vitest.dev/guide/"
+      }
+    },
+    "express": {
+      "displayName": "Express",
+      "url": "https://expressjs.com/en/5x/api/",
+      "tags": ["backend", "framework", "nodejs"],
+      "packages": {
+        "npm": ["express"]
+      },
+      "version": "5",
+      "versions": {
+        "4": "https://expressjs.com/en/4x/api/"
+      }
+    },
+    "fastify": {
+      "displayName": "Fastify",
+      "url": "https://fastify.dev/docs/latest",
+      "tags": ["backend", "framework", "nodejs"],
+      "packages": {
+        "npm": ["fastify"]
+      },
+      "version": "5",
+      "versions": {
+        "4": "https://fastify.dev/docs/v4.29.x/"
+      },
+      "excludes": ["/docs/v"]
+    },
+    "nestjs": {
+      "displayName": "NestJS",
+      "url": "https://docs.nestjs.com",
+      "tags": ["backend", "framework", "nodejs"],
+      "packages": {
+        "npm": ["@nestjs/core"]
+      }
+    },
+    "prisma": {
+      "displayName": "Prisma",
+      "url": "https://www.prisma.io/docs/orm/v7",
+      "tags": ["database", "orm", "typescript"],
+      "packages": {
+        "npm": ["@prisma/client", "prisma"]
+      },
+      "version": "7",
+      "versions": {
+        "6": "https://www.prisma.io/docs/orm/v6"
+      },
+      "excludes": ["/orm/v6"]
+    },
+    "drizzle": {
+      "displayName": "Drizzle ORM",
+      "url": "https://orm.drizzle.team/docs/overview",
+      "tags": ["database", "orm", "typescript"],
+      "packages": {
+        "npm": ["drizzle-orm"]
+      }
+    },
+    "zod": {
+      "displayName": "Zod",
+      "url": "https://zod.dev",
+      "tags": ["validation", "typescript"],
+      "packages": {
+        "npm": ["zod"]
+      },
+      "version": "4"
+    },
+    "react-query": {
+      "displayName": "TanStack Query",
+      "url": "https://tanstack.com/query/v5/docs/framework/react/overview",
+      "tags": ["frontend", "data", "react"],
+      "packages": {
+        "npm": ["@tanstack/react-query"]
+      },
+      "version": "5",
+      "versions": {
+        "4": "https://tanstack.com/query/v4/docs/framework/react/overview"
+      }
+    },
+    "react-router": {
+      "displayName": "React Router",
+      "url": "https://reactrouter.com/start/modes",
+      "tags": ["frontend", "routing", "react"],
+      "packages": {
+        "npm": ["react-router", "react-router-dom"]
+      },
+      "version": "8",
+      "versions": {
+        "7": "https://reactrouter.com/7.9.4/start/modes",
+        "6": "https://reactrouter.com/6.30.1/start/overview"
+      },
+      "excludes": ["reactrouter.com/6.", "reactrouter.com/7.", "/dev/"]
+    },
+    "ai-sdk": {
+      "displayName": "AI SDK",
+      "url": "https://ai-sdk.dev/docs",
+      "tags": ["ai", "llm", "typescript"],
+      "packages": {
+        "npm": ["ai"]
+      },
+      "version": "7",
+      "versions": {
+        "6": "https://ai-sdk.dev/v6/docs/introduction",
+        "5": "https://ai-sdk.dev/v5/docs/introduction"
+      },
+      "excludes": ["/v4/", "/v5/", "/v6/"]
+    },
+    "playwright": {
+      "displayName": "Playwright",
+      "url": "https://playwright.dev/docs",
+      "tags": ["testing", "browser"],
+      "packages": {
+        "npm": ["@playwright/test", "playwright"]
+      },
+      "excludes": ["/docs/next"]
+    },
+    "jest": {
+      "displayName": "Jest",
+      "url": "https://jestjs.io/docs",
+      "tags": ["testing", "javascript"],
+      "packages": {
+        "npm": ["jest"]
+      },
+      "version": "30",
+      "versions": {
+        "29": "https://jestjs.io/docs/29.7"
+      },
+      "excludes": [
+        "/docs/next",
+        "/docs/30.",
+        "/docs/24.",
+        "/docs/25.",
+        "/docs/26.",
+        "/docs/27.",
+        "/docs/28.",
+        "/docs/29."
+      ]
+    },
+    "resend": {
+      "displayName": "Resend",
+      "url": "https://resend.com/docs",
+      "tags": ["email", "api"],
+      "packages": {
+        "npm": ["resend"],
+        "pypi": ["resend"]
+      }
+    },
+    "hono": {
+      "displayName": "Hono",
+      "url": "https://hono.dev/docs/",
+      "tags": ["backend", "framework", "typescript"],
+      "packages": {
+        "npm": ["hono"]
+      }
+    },
+    "flask": {
+      "displayName": "Flask",
+      "url": "https://flask.palletsprojects.com/en/stable/",
+      "tags": ["backend", "framework", "python"],
+      "packages": {
+        "pypi": ["flask"]
+      },
+      "version": "3"
+    },
+    "pydantic": {
+      "displayName": "Pydantic",
+      "url": "https://pydantic.dev/docs/validation/latest",
+      "tags": ["validation", "python"],
+      "packages": {
+        "pypi": ["pydantic"]
+      },
+      "version": "2",
+      "versions": {
+        "1": "https://pydantic.dev/docs/validation/1.10"
+      }
+    },
+    "numpy": {
+      "displayName": "NumPy",
+      "url": "https://numpy.org/doc/stable/",
+      "tags": ["data", "python"],
+      "packages": {
+        "pypi": ["numpy"]
+      },
+      "version": "2",
+      "versions": {
+        "1": "https://numpy.org/doc/1.26/"
+      }
+    },
+    "pandas": {
+      "displayName": "pandas",
+      "url": "https://pandas.pydata.org/docs/",
+      "tags": ["data", "python"],
+      "packages": {
+        "pypi": ["pandas"]
+      },
+      "version": "3",
+      "versions": {
+        "2": "https://pandas.pydata.org/pandas-docs/version/2.3/"
+      }
+    },
+    "gin": {
+      "displayName": "Gin",
+      "url": "https://gin-gonic.com/en/docs/",
+      "tags": ["backend", "framework", "go"],
+      "packages": {
+        "go": ["github.com/gin-gonic/gin"]
+      }
+    },
+    "fiber": {
+      "displayName": "Fiber",
+      "url": "https://docs.gofiber.io",
+      "tags": ["backend", "framework", "go"],
+      "packages": {
+        "go": ["github.com/gofiber/fiber"]
+      },
+      "version": "3",
+      "versions": {
+        "2": "https://docs.gofiber.io/v2.x/"
+      },
+      "excludes": ["/v1.x", "/v2.x", "/next/"]
+    },
+    "gorm": {
+      "displayName": "GORM",
+      "url": "https://gorm.io/docs/",
+      "tags": ["database", "orm", "go"],
+      "packages": {
+        "go": ["gorm.io/gorm"]
+      }
+    },
+    "cobra": {
+      "displayName": "Cobra",
+      "url": "https://cobra.dev/docs/",
+      "tags": ["cli", "go"],
+      "packages": {
+        "go": ["github.com/spf13/cobra"]
+      }
     }
   }
 }
