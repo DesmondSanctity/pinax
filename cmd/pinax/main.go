@@ -312,6 +312,9 @@ func cmdAdd(args []string) error {
 	}
 	p, _ := manifest.Path(*o.name)
 	fmt.Printf("saved manifest %s → %s\n", *o.name, p)
+	if notice := limitNotice(m); notice != "" {
+		fmt.Println(notice)
+	}
 	workers := *o.concurrency
 	if rendererName != "" {
 		workers = *o.renderConcurrency
@@ -532,6 +535,9 @@ func cmdRefresh(args []string) error {
 		return err
 	}
 	fmt.Printf("refreshed %s — %d pages\n", name, len(updated.Pages))
+	if notice := limitNotice(updated); notice != "" {
+		fmt.Println(notice)
+	}
 	return indexText(ctx, updated, 0)
 }
 

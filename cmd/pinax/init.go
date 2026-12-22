@@ -194,6 +194,9 @@ func runInit(ctx context.Context, sites []planned, connect bool) error {
 			added[i] = m
 			if err == nil {
 				report(s.Name, "added, %d pages", len(m.Pages))
+				if notice := limitNotice(m); notice != "" {
+					report(s.Name, "%s", notice)
+				}
 			} else if ctx.Err() == nil {
 				report(s.Name, "skipped: %v", err)
 			}
