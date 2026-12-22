@@ -62,16 +62,16 @@ pinax add <url|catalog-name[@version]> \
   [--render-concurrency N]
 ```
 
-| Flag                   | Default | Notes                                                                                                                                   |
-| ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `--name`               | derived | server name; defaults to the host or catalog key                                                                                        |
-| `--exclude`            | none    | repeatable substring filter applied to discovered URLs                                                                                  |
-| `--max-pages`          | none    | index at most N pages; without it, only the link crawl is capped, at 2000, and Pinax tells you if it stops there                        |
-| `--titles-only`        | off     | don't download page text; search covers titles and URLs only                                                                            |
-| `--concurrency`        | none    | parallel requests; by default 2 for the link crawl and 5 for page text                                                                  |
-| `--no-preflight`       | off     | skip the content density gate (see [Troubleshooting](/docs/troubleshooting))                                                            |
-| `--renderer`           | `auto`  | JS renderer mode for SPA sites: `auto` escalates on preflight failure, `jina` forces it, `off` refuses (v0.5+, requires `JINA_API_KEY`) |
-| `--render-concurrency` | `8`     | worker semaphore inside the renderer; combined with a 400 RPM cap, a 500-page SPA takes ~75s                                            |
+| Flag                   | Default | Notes                                                                                                                           |
+| ---------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `--name`               | derived | server name; defaults to the host or catalog key                                                                                |
+| `--exclude`            | none    | repeatable substring filter applied to discovered URLs                                                                          |
+| `--max-pages`          | none    | index at most N pages; without it, only the link crawl is capped, at 2000, and Pinax tells you if it stops there                |
+| `--titles-only`        | off     | don't download page text; search covers titles and URLs only                                                                    |
+| `--concurrency`        | none    | parallel requests; by default 2 for the link crawl and 5 for page text                                                          |
+| `--no-preflight`       | off     | skip the content density gate (see [Troubleshooting](/docs/troubleshooting))                                                    |
+| `--renderer`           | `auto`  | JS renderer mode for SPA sites: `auto` and `jina` escalate on preflight failure, `off` refuses (v0.5+, requires `JINA_API_KEY`) |
+| `--render-concurrency` | `8`     | worker semaphore inside the renderer; combined with a 400 RPM cap, a 500-page SPA takes ~75s                                    |
 
 For a Go module, use its pkg.go.dev address, such as
 `https://pkg.go.dev/github.com/google/uuid@v1.6.0`. Without a version, you get

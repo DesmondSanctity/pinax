@@ -312,61 +312,22 @@ To measure a change to search, see [eval/README.md](eval/README.md).
 
 ### JavaScript SPA support (renderer)
 
-Many JavaScript docs sites work with no setup: Pinax asks for Markdown first,
-and it can read the content that Next.js streams into the HTML. A few sites
-only load their content in the browser — a plain HTTP fetch returns an empty
-shell. Pinax detects this during `pinax add` and can route those pages
-through a JS renderer instead of refusing.
-
-The built-in renderer uses [**Jina Reader**](https://jina.ai/reader), which
-returns clean Markdown for any URL. **You bring your own key** — Jina's
-free tier gives every user their own 500 requests/minute quota, no billing
-info required:
+Most docs sites need no setup. A few only load their text in the browser, and
+Pinax reads those through [Jina Reader](https://jina.ai/reader), using your own key:
 
 ```bash
-# One-time: get a free key and put it in your shell profile
-export JINA_API_KEY=jina_...        # https://jina.ai/reader → "API Keys"
-
+export JINA_API_KEY=jina_...        # get a free key at https://jina.ai/reader
 pinax add https://docs.example.com
 ```
 
-Add the `export` line to `~/.zshrc` (or `~/.bashrc`) so it persists.
+- **Free keys have limits.** They come with 10 million tokens, which Jina marks
+  as non-commercial use only. For work, check
+  [Jina's terms and pricing](https://jina.ai/reader) first.
+- **Your MCP client needs the key too.** Add it to the server's `env` block.
+- **To avoid Jina,** pass `--renderer=off`. Pinax then refuses these sites instead
+  of sending their page addresses to it.
 
-**Why BYO instead of a bundled key?** A shipped key would be extractable
-from every binary, would share one 500 RPM bucket across all pinax users,
-and would violate Jina's terms of service. Every serious CLI that touches a
-paid API does BYO for the same reasons (`gh auth login`,
-`OPENAI_API_KEY`, aws/gcloud/azure credentials, etc.).
-
-The chosen renderer is written into the manifest, so `pinax serve` and the
-MCP `get_page` tool route through it too — but the server also needs
-`JINA_API_KEY` in **its** environment. For Claude Desktop, add it to your
-`claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "pinax": {
-      "command": "pinax",
-      "args": ["serve"],
-      "env": { "JINA_API_KEY": "jina_..." }
-    }
-  }
-}
-```
-
-Flags on `pinax add`:
-
-```
---renderer=auto|jina|off        default auto (escalate on shell detection)
---render-concurrency=N          default 8 workers
-```
-
-`pinax refresh <name>` re-checks the site and stops using the renderer once
-pages can be read directly.
-
-Use `--renderer=off` if you'd rather have pinax refuse SPA sites than send
-any URL to a third-party service.
+More in [Configuration → JS renderer](https://pinax.dev/docs/configuration/#js-renderer-v05).
 
 ## Contributing
 
