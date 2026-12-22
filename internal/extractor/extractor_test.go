@@ -161,3 +161,23 @@ func TestFromHTML_KeepsArticleWhoseClassMentionsNoise(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestFromHTML_PrefersTheArticleInsideMain(t *testing.T) {
+	text := strings.Repeat("Useful words. ", 20)
+	page := func(main string) string {
+		got, err := extractor.FromHTML("https://x.dev/p", "<body><main>"+main+"</main></body>")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if got := page("<div><h3>Products</h3>Menu links</div><article><h1>Unlink</h1><p>" + text + "</p></article>"); strings.Contains(got, "Menu links") || !strings.Contains(got, "Useful words") {
+		t.Errorf("menu kept or article lost: %q", got)
+	}
+	if got := page("<h1>Guide</h1><p>" + text + text + "</p><article><h2>Card</h2></article>"); !strings.Contains(got, "Useful words") {
+		t.Errorf("a small card replaced the page: %q", got)
+	}
+	if got := page("<article><h2>First</h2></article><article><h2>Second</h2></article>"); !strings.Contains(got, "First") || !strings.Contains(got, "Second") {
+		t.Errorf("a list of articles was cut: %q", got)
+	}
+}
