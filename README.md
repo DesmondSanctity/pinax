@@ -36,8 +36,9 @@ actually targeting today.
 - Live fetch with content-negotiated `Accept: text/markdown` and an in-memory
   session cache plus a persistent SQLite page cache
 - Discovers pages via `llms.txt`, then sitemap, then a bounded BFS crawl
-- Four-tool agent interface (`list_sections`, `search_pages`,
-  `get_section_pages`, `get_page`) — no job-management noise
+- Six-tool agent interface (`list_docs`, `list_sections`, `search_pages`,
+  `get_section_pages`, `get_page`, `what_changed`), with no job management
+- Shows what changed in the docs since you last refreshed them
 - Built-in dark-themed log UI at the HTTP root so you can see exactly which
   tool calls your agent is making
 
@@ -217,6 +218,7 @@ pinax add <url|catalog-name[@version]> [--name NAME] [--exclude PATTERN ...] [--
 pinax list
 pinax remove <name>
 pinax refresh <name> [--rebuild-index]
+pinax diff <name> [--since WHEN] [--limit N]
 pinax search <name> <query>
 pinax doctor [<name>...] [--json]
 pinax serve [<name> ...] [--http] [--port N]
@@ -230,13 +232,14 @@ pinax config claude [--project] [--split] [--force]
 Every tool accepts an optional `docs` argument that scopes the call to a
 single manifest when the unified server is hosting more than one.
 
-| Tool                | Description                                                                                  | Args                                               |
-| ------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `list_docs`         | Names, base URLs and page counts of every loaded manifest                                    | none                                               |
-| `list_sections`     | URL paths grouped by top-level section, with page counts                                     | `docs?: string`                                    |
-| `search_pages`      | Full-text search; each hit has the best matching heading, a link to it and a snippet         | `query: string`, `limit?: number`, `docs?: string` |
-| `get_section_pages` | All pages under a section prefix                                                             | `section: string`, `docs?: string`                 |
-| `get_page`          | Live-fetch a page, or one section of it; returns clean extracted Markdown                    | `url: string`, `heading?: string`                  |
+| Tool                | Description                                                                          | Args                                                                |
+| ------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| `list_docs`         | Names, base URLs and page counts of every loaded manifest                            | none                                                                |
+| `list_sections`     | URL paths grouped by top-level section, with page counts                             | `docs?: string`                                                     |
+| `search_pages`      | Full-text search; each hit has the best matching heading, a link to it and a snippet | `query: string`, `limit?: number`, `docs?: string`                  |
+| `get_section_pages` | All pages under a section prefix                                                     | `section: string`, `docs?: string`                                  |
+| `get_page`          | Live-fetch a page, or one section of it; returns clean extracted Markdown            | `url: string`, `heading?: string`                                   |
+| `what_changed`      | Pages and lines added, removed or changed between two refreshes                      | `since?: string`, `query?: string`, `url?: string`, `docs?: string` |
 
 ## Project layout
 

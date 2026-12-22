@@ -6,6 +6,16 @@ planned next is in the [roadmap](ROADMAP.md).
 
 Each section below is also published as that version's GitHub release notes.
 
+## Unreleased
+
+See what changed in the docs since you last read them.
+
+- **`pinax diff <name>`:** shows the pages that were added, removed or changed since the previous `pinax refresh`, with the lines that differ. Use `--since 2w` or `--since 2026-12-01` to look further back.
+- **`what_changed` for agents:** a new tool that gives your agent the same answer, so it can check what changed before an upgrade.
+- **Only real changes:** formatting, link addresses and edits repeated across many pages, such as a new footer, are left out.
+
+**When you upgrade:** history starts the next time each site is read. Run `pinax refresh <name>` once now, and changes will show from the refresh after that. It adds roughly 15% to the space a site's text index takes, and keeps about 180 days.
+
 ## v0.7.0 (22 December 2026)
 
 Docs for the versions your project uses, with one command.
