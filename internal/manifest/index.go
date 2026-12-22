@@ -181,6 +181,13 @@ func BuildIndex(pages []crawler.Page) *Index {
 	return idx
 }
 
+// inverseDocFreq is the BM25+ term weight: rare terms score high, terms found
+// in nearly every doc score close to zero, and the result is never negative.
+func inverseDocFreq(docCount, docFreq int) float64 {
+	n, df := float64(docCount), float64(docFreq)
+	return math.Log((n-df+0.5)/(df+0.5) + 1)
+}
+
 // Search ranks docs against query and returns the top `limit` hits.
 // Returns nil when the query has no usable tokens.
 func (idx *Index) Search(query string, limit int) []Hit {
@@ -201,13 +208,7 @@ func (idx *Index) Search(query string, limit int) []Hit {
 		if df == 0 {
 			continue
 		}
-		// BM25+ idf: log((N - df + 0.5)/(df + 0.5) + 1) — never negative.
-		idf := math.Log(float64(idx.DocCount-df)+0.5)/(float64(df)+0.5) + 1
-		// Guard against the tiny case where N==df==1 makes the inner log term
-		// pathological.
-		if idf < 0 {
-			idf = 0
-		}
+		idf := inverseDocFreq(idx.DocCount, df)
 		for _, p := range postings {
 			tf := float64(p.TF)
 			dl := float64(idx.DocLens[p.DocID])
