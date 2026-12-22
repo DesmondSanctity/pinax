@@ -14,6 +14,8 @@ See what changed in the docs since you last read them.
 - **`what_changed` for agents:** a new tool that gives your agent the same answer, so it can check what changed before an upgrade.
 - **Only real changes:** formatting, link addresses and edits repeated across many pages, such as a new footer, are left out.
 - **Fixed: adding some large sites never finished.** On a site without a page list and with more than about 1,000 links, `pinax add` could hang forever. `pinax init` and `pinax refresh` could too.
+- **Fixed: stopping a refresh could lose pages.** Pressing Ctrl-C while Pinax followed a site's links saved the few pages found so far as if they were the whole site. It now leaves your saved site as it was.
+- **Progress while following links:** Pinax now shows how many pages it has found, because this can take several minutes on a large site.
 - **Fixed: `pinax init` with no matches.** When none of a project's packages are in the catalog, it now says so and what to do next, instead of showing an empty list and an error.
 
 **When you upgrade:** history starts the next time each site is read. Run `pinax refresh <name>` once now, and changes will show from the refresh after that. It adds roughly 15% to the space a site's text index takes, and keeps about 180 days.

@@ -49,7 +49,9 @@ type bfs struct {
 
 // run visits pages in the order their links were found until there are none left,
 // MaxPages is reached or ctx is done. The queue can grow without limit: a worker
-// that had to wait for room in it could never go on to make that room.
+// that had to wait for room in it could never go on to make that room. A crawl
+// that is cut short returns an error, so that nobody takes the pages found until
+// then for the whole site.
 func (c *bfs) run(ctx context.Context, startURL string) ([]Page, error) {
 	queue := []string{startURL}
 	c.visited[CanonicalURL(startURL)] = true
@@ -79,6 +81,9 @@ func (c *bfs) run(ctx context.Context, startURL string) ([]Page, error) {
 			if err == nil && len(c.results) < c.opts.MaxPages {
 				c.results = append(c.results, *page)
 				queue = append(queue, c.unvisited(links)...)
+				if c.opts.Progress != nil {
+					c.opts.Progress(len(c.results))
+				}
 			}
 			changed.Broadcast()
 		}
@@ -89,6 +94,9 @@ func (c *bfs) run(ctx context.Context, startURL string) ([]Page, error) {
 		workers.Go(work)
 	}
 	workers.Wait()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	return c.results, nil
 }
 

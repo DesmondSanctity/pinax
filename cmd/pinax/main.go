@@ -252,7 +252,10 @@ func cmdAdd(args []string) error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	start := time.Now()
-	res, err := crawler.Crawl(ctx, rawURL, opts)
+	res, err := crawlShown(ctx, rawURL, opts)
+	if errors.Is(err, context.Canceled) {
+		return errors.New("stopped; nothing was saved")
+	}
 	if err != nil {
 		return fmt.Errorf("crawl: %w", err)
 	}
@@ -314,6 +317,23 @@ func cmdAdd(args []string) error {
 		workers = *o.renderConcurrency
 	}
 	return indexText(ctx, m, workers)
+}
+
+// crawlShown is crawler.Crawl with a page count that updates on the terminal
+// while links are being followed.
+func crawlShown(ctx context.Context, rawURL string, opts crawler.Options) (*crawler.CrawlResult, error) {
+	shown := false
+	if isTerminalWriter(os.Stdout) {
+		opts.Progress = func(pages int) {
+			shown = true
+			fmt.Printf("\rno page list, so following links ... %d pages", pages)
+		}
+	}
+	res, err := crawler.Crawl(ctx, rawURL, opts)
+	if shown {
+		fmt.Println()
+	}
+	return res, err
 }
 
 // indexText downloads and indexes the text of m's pages. The manifest is
@@ -499,6 +519,9 @@ func cmdRefresh(args []string) error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	updated, err := recrawl(ctx, m)
+	if errors.Is(err, context.Canceled) {
+		return fmt.Errorf("stopped; %s is unchanged", name)
+	}
 	if err != nil {
 		return err
 	}
@@ -516,7 +539,7 @@ func cmdRefresh(args []string) error {
 // A recorded renderer is dropped once pages extract well without it, and kept
 // otherwise (including when the direct probes fail to fetch).
 func recrawl(ctx context.Context, m *manifest.Manifest) (*manifest.Manifest, error) {
-	res, err := crawler.Crawl(ctx, m.BaseURL, m.CrawlOptions())
+	res, err := crawlShown(ctx, m.BaseURL, m.CrawlOptions())
 	if err != nil {
 		return nil, err
 	}

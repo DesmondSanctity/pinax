@@ -28,6 +28,10 @@ import (
 // sites, so this doesn't add load to any one of them.
 const initCrawls = 6
 
+// initReportEvery is how many pages pass between progress lines for a site whose
+// links have to be followed.
+const initReportEvery = 100
+
 type initOpts struct {
 	yes      *bool
 	dryRun   *bool
@@ -181,7 +185,11 @@ func runInit(ctx context.Context, sites []planned, connect bool) error {
 		listed.Add(1)
 		finished.Go(func() {
 			crawls <- struct{}{}
-			m, err := addSite(ctx, s.Docs)
+			m, err := addSite(ctx, s.Docs, func(pages int) {
+				if pages%initReportEvery == 0 {
+					report(s.Name, "still finding pages, %d so far", pages)
+				}
+			})
 			<-crawls
 			added[i] = m
 			if err == nil {
@@ -256,7 +264,7 @@ func confirmed(r io.Reader) bool {
 
 // addSite lists a site's pages and saves its manifest. A site that was already
 // added from the same address is kept as it is.
-func addSite(ctx context.Context, d catalog.Docs) (*manifest.Manifest, error) {
+func addSite(ctx context.Context, d catalog.Docs, progress func(pages int)) (*manifest.Manifest, error) {
 	if m, err := manifest.Load(d.Name); err == nil {
 		if m.BaseURL == d.URL {
 			return m, nil
@@ -266,6 +274,7 @@ func addSite(ctx context.Context, d catalog.Docs) (*manifest.Manifest, error) {
 	opts := crawler.DefaultOptions()
 	opts.ExcludePaths = d.Excludes
 	opts.Scope = crawler.VersionScope(d.URL)
+	opts.Progress = progress
 	res, err := crawler.Crawl(ctx, d.URL, opts)
 	if err != nil {
 		return nil, err

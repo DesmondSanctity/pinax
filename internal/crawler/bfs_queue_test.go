@@ -2,6 +2,7 @@ package crawler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -59,9 +60,31 @@ func TestBFSCrawl_VisitsEveryPageOnce(t *testing.T) {
 	}
 }
 
-func TestBFSCrawl_StopsWhenCancelled(t *testing.T) {
+func TestCrawl_CutShortIsAnError(t *testing.T) {
 	srv := manyLinks(t, 3000)
-	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	crawlWithin(ctx, t, 10*time.Second, srv.URL+"/docs", Options{MaxPages: 2000, Concurrency: 2, Delay: 50 * time.Millisecond, Timeout: 5 * time.Second})
+	last := 0
+	opts := Options{MaxPages: 2000, Concurrency: 2, Timeout: 5 * time.Second, Progress: func(pages int) {
+		if pages != last+1 {
+			t.Errorf("progress went from %d to %d", last, pages)
+		}
+		last = pages
+		if pages == 20 {
+			cancel()
+		}
+	}}
+	done := make(chan error, 1)
+	go func() {
+		_, err := BFSCrawl(ctx, srv.URL+"/docs", opts)
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("got %v, want context.Canceled", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the crawl kept going after it was cancelled")
+	}
 }
