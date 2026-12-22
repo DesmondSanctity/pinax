@@ -30,12 +30,13 @@ URL ──────▶ │   crawler    │──▶ │  preflight   │─�
 then `sitemap.xml`, then bounded BFS, and stops at the first strategy
 that yields pages. The preflight gate then samples that page set,
 extracts each sample to measure prose density, and refuses to write the
-manifest when the site is mostly chrome.
+manifest when the site is mostly chrome. Once the manifest is saved, every
+page is downloaded and its text indexed.
 
 ### Serve: manifest → MCP tools
 
 ```
-manifest.json ──▶ BM25 index ──▶ mcp server ──▶ stdio / HTTP transport
+manifest.json ──▶ text index ──▶ mcp server ──▶ stdio / HTTP transport
                                   list_docs
                                   list_sections
                                   search_pages
@@ -44,7 +45,7 @@ manifest.json ──▶ BM25 index ──▶ mcp server ──▶ stdio / HTTP t
 ```
 
 `pinax serve` mounts every manifest under `~/.pinax/servers/` into a
-single MCP server. Four of the five tools serve from in-memory state;
+single MCP server. Four of the five tools serve from local data;
 only `get_page` reaches the network.
 
 ### Tool call: `get_page` lifecycle
@@ -101,8 +102,8 @@ when a BFS-derived manifest has thin pages.
 ## Extraction
 
 The extractor turns whatever Pinax fetched into clean Markdown. It runs
-in two places: inside preflight during sampling, and inside `get_page`
-on every live fetch.
+in three places: preflight sampling, text indexing, and `get_page` on
+every live fetch.
 
 - `text/markdown` responses pass through with a light cleanup.
 - HTML is parsed, navigation/footer/cookie chrome is stripped, then
@@ -115,7 +116,7 @@ are derived from URL path segments, not headings.
 
 ## Manifest
 
-`~/.pinax/servers/<name>/manifest.json` is the source of truth. It
+`~/.pinax/servers/<name>.json` is the source of truth. It
 contains:
 
 - Base URL, display name, discovery strategy used, last-refresh timestamp.
@@ -128,10 +129,18 @@ corrupts the on-disk state.
 
 ## Search
 
-A small BM25 index over URL paths, titles, and section names is built
-alongside each manifest. The actual page bodies are _not_ indexed -
-search hits return URLs which `get_page` fetches live. This is by design:
-it keeps the on-disk footprint tiny and the live-fetch policy honest.
+Search locally, read live. Each site has a SQLite FTS5 file holding every
+page split at its headings. A page's score is half its own BM25 score and
+half that of its best section, so a short, precise section can win without
+a passing mention beating a page about the topic. Words are stemmed, so
+"throttling" finds "throttled".
+
+Pages are stored as they arrive, so an interrupted `pinax add` can be
+continued with `pinax refresh`. The index is a snapshot from the last
+refresh; `get_page` still fetches the live page. Sites without a text index
+fall back to a BM25 index over titles and URLs, then to fuzzy matching.
+
+`cmd/pinax-eval` scores search against a fixed set of questions.
 
 ## Serve
 
@@ -147,7 +156,9 @@ cmd/pinax/            CLI entry point and argument parser
 internal/buildinfo/   Version + User-Agent shared across CLI and server
 internal/crawler/     llms.txt probe, sitemap parser, BFS, platform detection
 internal/extractor/   HTML/Markdown → clean Markdown
-internal/manifest/    Atomic JSON manifests + BM25 indexes
+internal/manifest/    Atomic JSON manifests + title indexes
+internal/pagefetch/   Fetches one page as Markdown, for indexing and get_page
+internal/fulltext/    SQLite full-text index of page sections
 internal/cache/       SQLite page cache (WAL, TTL applied at read time)
 internal/logger/      SQLite tool-call log + HTML log viewer
 internal/mcp/         MCP server, transport, tools, middleware

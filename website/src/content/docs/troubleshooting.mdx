@@ -71,7 +71,7 @@ If your target is a static site returning shells for other reasons
 crawl and let `pinax doctor` flag thin pages after the fact:
 
 ```sh
-pinax refresh <name> --rebuild-index
+pinax add <url> --no-preflight
 ```
 
 ## The content-density preflight
@@ -94,9 +94,9 @@ Three things to check, in order:
 
 1. Did `pinax add` actually finish? `pinax list` should show a page count
    > 0.
-2. Is your query a token-AND substring? `payment intent` will match pages
-   containing both `payment` and `intent`. If neither token appears, the
-   fuzzy fallback kicks in but it's intentionally narrow.
+2. Does `pinax list` mark the site `titles only`? Then page text isn't
+   searched. Run `pinax refresh <name>` to index it, or add the site again
+   without `--titles-only`.
 3. Are you scoping correctly? In a unified server, `search_pages` with no
    `docs` arg searches across every manifest. Pass `docs: "stripe"` to
    narrow.

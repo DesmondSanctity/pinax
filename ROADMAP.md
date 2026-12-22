@@ -17,7 +17,7 @@ from users.
       saved in the manifest for `refresh` and `doctor`.
 - [x] **Repair the canary config.** Update the Claude threshold, add the OpenAI
       docs at their new host, and check `docs.mono.co` without a renderer.
-- [ ] **Re-enable the canary workflow.** GitHub disabled it for inactivity. Do
+- [x] **Re-enable the canary workflow.** GitHub disabled it for inactivity. Do
       this after the new config is on `main`.
 - [x] **Fix catalog URLs.** OpenAI and Anthropic had moved hosts, and the
       Kubernetes URL matched only two pages.
@@ -28,19 +28,22 @@ from users.
 
 ## v0.6: Search inside pages
 
-Search currently covers only URLs, titles and section names.
+Before v0.6, search covered only URLs, titles and section names.
 
-- [ ] **Fix BM25 ranking.** A misplaced bracket in the IDF formula in
+- [x] **Fix BM25 ranking.** A misplaced bracket in the IDF formula in
       `internal/manifest/index.go` gives common words too much weight.
-- [ ] **Index page text.** Fetch every page during `pinax add`, split it by
+- [x] **Index page text.** Fetch every page during `pinax add`, split it by
       heading, and store it in SQLite. Show progress and allow resuming.
-- [ ] **Return sections.** Search results include the matching section and its
+- [x] **Return sections.** Search results include the matching section and its
       link, and `get_page` can return a single section.
-- [ ] **Update the README promise.** It says there is no re-indexing pipeline.
+- [x] **Update the README promise.** It says there is no re-indexing pipeline.
       Change it to "search locally, read live".
 
 **Done when:** on about 50 real questions, the right page is in the top 5 at
 least 80% of the time. Measure v0.5 first for comparison.
+
+**Result (December 2026, `eval/questions.json`):** 45 of 50 (90%), up from 18
+(36%). On the 25 questions never used for tuning, 20 (80%), up from 9.
 
 ## v0.7: `pinax init`
 
