@@ -25,7 +25,7 @@ var ErrMissing = errors.New("text index missing")
 
 // schemaVersion is stored in user_version. Files with another version are
 // treated as missing and rebuilt by the next refresh.
-const schemaVersion = 1
+const schemaVersion = 2
 
 const schema = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
@@ -60,13 +60,14 @@ const (
 	snippetTokens  = 32
 )
 
-// Hit is one page that matched, with its best section.
+// Hit is one page that matched, with its best section. URL identifies the page.
+// Link is the address to open in a browser, at the section when there is one.
 type Hit struct {
 	URL      string
 	Title    string
 	Category string
 	Heading  string
-	Anchor   string
+	Link     string
 	Snippet  string
 	Score    float64
 }
@@ -101,9 +102,13 @@ func Complete(name string) (bool, error) {
 		return false, err
 	}
 	defer func() { _ = db.Close() }()
-	var done bool
-	err = db.QueryRow(`SELECT EXISTS (SELECT 1 FROM meta WHERE key = 'complete' AND value = 1)`).Scan(&done)
-	return done, err
+	return flag(db, "complete")
+}
+
+// flag reads a yes/no value from meta. A missing one is false.
+func flag(db *sql.DB, key string) (on bool, err error) {
+	err = db.QueryRow(`SELECT EXISTS (SELECT 1 FROM meta WHERE key = ? AND value = 1)`, key).Scan(&on)
+	return on, err
 }
 
 // Delete removes the text index for name. A missing file is not an error.
@@ -156,9 +161,13 @@ func Search(name, query string, limit int) ([]Hit, error) {
 		ids = ids[:limit]
 	}
 
+	webPages, err := flag(db, "web_pages")
+	if err != nil {
+		return nil, fmt.Errorf("search %s: %w", name, err)
+	}
 	hits := make([]Hit, 0, len(ids))
 	for _, id := range ids {
-		h, err := loadHit(db, match, id, best[id])
+		h, err := loadHit(db, match, id, best[id], webPages)
 		if err != nil {
 			return nil, fmt.Errorf("search %s: %w", name, err)
 		}
@@ -215,17 +224,25 @@ func scoreSections(db *sql.DB, match string, scores map[int64]float64) (map[int6
 }
 
 // loadHit reads the details of one result. section is zero when only the page
-// as a whole matched.
-func loadHit(db *sql.DB, match string, page, section int64) (Hit, error) {
+// as a whole matched. webPages drops the Markdown suffix from its link.
+func loadHit(db *sql.DB, match string, page, section int64, webPages bool) (Hit, error) {
 	var h Hit
 	err := db.QueryRow(`SELECT url, title, category FROM pages WHERE id = ?`, page).Scan(&h.URL, &h.Title, &h.Category)
+	h.Link = h.URL
+	if webPages {
+		h.Link = webURL(h.URL)
+	}
 	if err != nil || section == 0 {
 		return h, err
 	}
+	var anchor string
 	err = db.QueryRow(`
 		SELECT heading, snippet(section_text, 3, '', '', '…', ?), (SELECT anchor FROM sections WHERE id = ?)
 		FROM section_text WHERE section_text MATCH ? AND rowid = ?`,
-		snippetTokens, section, match, section).Scan(&h.Heading, &h.Snippet, &h.Anchor)
+		snippetTokens, section, match, section).Scan(&h.Heading, &h.Snippet, &anchor)
+	if anchor != "" {
+		h.Link += "#" + anchor
+	}
 	h.Snippet = strings.Join(strings.Fields(h.Snippet), " ")
 	return h, err
 }

@@ -571,11 +571,7 @@ func cmdSearch(args []string) error {
 // printTextHits lists each page with its best matching section below it.
 func printTextHits(w io.Writer, hits []fulltext.Hit) {
 	for _, h := range hits {
-		link := h.URL
-		if h.Anchor != "" {
-			link += "#" + h.Anchor
-		}
-		fmt.Fprintf(w, "%7.3f  %-40s  %s\n", h.Score, truncate(h.Title, 40), link)
+		fmt.Fprintf(w, "%7.3f  %-40s  %s\n", h.Score, truncate(h.Title, 40), h.Link)
 		if h.Snippet != "" {
 			fmt.Fprintf(w, "         %s\n", truncate(h.Snippet, 160))
 		}

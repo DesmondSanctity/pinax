@@ -106,7 +106,8 @@ func Build(ctx context.Context, m *manifest.Manifest, opts Options) (Stats, erro
 	if stats.Failed > 0 && stats.Read+stats.Resumed == 0 {
 		return stats, fmt.Errorf("no page could be read: %w", lastErr)
 	}
-	_, err = db.Exec(`INSERT OR REPLACE INTO meta VALUES ('complete', 1)`)
+	_, err = db.Exec(`INSERT OR REPLACE INTO meta VALUES ('web_pages', ?), ('complete', 1)`,
+		hasWebPages(ctx, opts.Client, m.Pages))
 	return stats, err
 }
 
@@ -254,7 +255,7 @@ func writePage(tx *sql.Tx, p crawler.Page, text string, fetchedAt int64) error {
 	if _, err := tx.Exec(`INSERT INTO page_text (rowid, title, path, body) VALUES (?, ?, ?, ?)`, id, p.Title, path, text); err != nil {
 		return err
 	}
-	for _, s := range extractor.Sections(text) {
+	for _, s := range extractor.Sections(strings.ReplaceAll(text, "Source: "+p.URL+"\n", "")) {
 		res, err := tx.Exec(`INSERT INTO sections (page_id, anchor) VALUES (?, ?)`, id, s.Anchor)
 		if err != nil {
 			return err
@@ -264,7 +265,7 @@ func writePage(tx *sql.Tx, p crawler.Page, text string, fetchedAt int64) error {
 			return err
 		}
 		if _, err := tx.Exec(`INSERT INTO section_text (rowid, title, path, heading, body) VALUES (?, ?, ?, ?, ?)`,
-			sid, p.Title, path, s.Heading, s.Body); err != nil {
+			sid, p.Title, path, extractor.PlainText(s.Heading), extractor.PlainText(s.Body)); err != nil {
 			return err
 		}
 	}

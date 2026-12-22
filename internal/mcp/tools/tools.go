@@ -252,9 +252,10 @@ func (d *Deps) ListSections(_ context.Context, req mcp.CallToolRequest) (*mcp.Ca
 
 // ---------- search_pages ----------
 
-// SearchHit describes one page that matched a search. Heading, Link and Snippet
-// point at the best matching part of the page, and are empty when the site has
-// no text index or only the title matched.
+// SearchHit describes one page that matched a search. URL is what get_page takes.
+// Heading and Snippet show the best matching part, and are empty when only the
+// title matched. Link opens that part in a browser. All three are empty when the
+// site has no text index.
 type SearchHit struct {
 	URL     string `json:"url"`
 	Title   string `json:"title"`
@@ -366,11 +367,7 @@ func textSearch(m *manifest.Manifest, q string, limit int) []SearchHit {
 	}
 	hits := make([]SearchHit, 0, len(found))
 	for _, h := range found {
-		hit := SearchHit{URL: h.URL, Title: h.Title, Section: h.Category, Heading: h.Heading, Snippet: h.Snippet, score: h.Score}
-		if h.Anchor != "" {
-			hit.Link = h.URL + "#" + h.Anchor
-		}
-		hits = append(hits, hit)
+		hits = append(hits, SearchHit{URL: h.URL, Title: h.Title, Section: h.Category, Heading: h.Heading, Link: h.Link, Snippet: h.Snippet, score: h.Score})
 	}
 	return hits
 }
