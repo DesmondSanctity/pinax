@@ -35,6 +35,7 @@ actually targeting today.
 - Full-text search that returns the matching section, not just the page
 - Live fetch with content-negotiated `Accept: text/markdown` and an in-memory
   session cache plus a persistent SQLite page cache
+- Reads Go module docs at the exact version from pkg.go.dev
 - Discovers pages via `llms.txt`, then sitemap, then a bounded BFS crawl
 - Six-tool agent interface (`list_docs`, `list_sections`, `search_pages`,
   `get_section_pages`, `get_page`, `what_changed`), with no job management
@@ -246,6 +247,7 @@ single manifest when the unified server is hosting more than one.
 ```
 cmd/pinax/        CLI entry point and argument parser
 internal/buildinfo/ Version/User-Agent shared across CLI and MCP server
+internal/godoc/     Go module docs from the pkg.go.dev API
 internal/crawler/   Discovery: llms.txt probe, sitemap parser, BFS, platform detection
 internal/extractor/ HTML/Markdown → clean Markdown
 internal/manifest/  Atomic JSON manifests + title indexes in ~/.pinax/servers/

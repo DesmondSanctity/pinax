@@ -4,12 +4,15 @@
 package fulltext
 
 import (
+	"cmp"
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -128,21 +131,31 @@ func Delete(name string) error {
 // Search returns the pages in name's text index that best match query, one hit
 // per page. It returns ErrMissing when there is no usable index.
 func Search(name, query string, limit int) ([]Hit, error) {
-	match := matchExpr(query)
-	if match == "" || limit <= 0 {
+	return NewRarity([]string{name}, query).Search(name, limit)
+}
+
+// Search is like the function Search, for the query r was made for. The scores
+// of its hits can be compared with those of other sites that r covers.
+func (r *Rarity) Search(name string, limit int) ([]Hit, error) {
+	words := matchWords(r.query)
+	if len(words) == 0 || limit <= 0 {
 		return nil, nil
 	}
+	match := strings.Join(words, " OR ")
 	db, err := openRead(name)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = db.Close() }()
 
-	scores := map[int64]float64{}
-	if err := scorePages(db, match, scores); err != nil {
+	scores, err := scoreTable(db, pageTable, words, r.page)
+	if err != nil {
 		return nil, fmt.Errorf("search %s: %w", name, err)
 	}
-	best, err := scoreSections(db, match, query, scores)
+	for id := range scores {
+		scores[id] *= pageShare
+	}
+	best, err := r.scoreSections(db, words, scores)
 	if err != nil {
 		return nil, fmt.Errorf("search %s: %w", name, err)
 	}
@@ -177,54 +190,39 @@ func Search(name, query string, limit int) ([]Hit, error) {
 	return hits, nil
 }
 
-// scorePages adds each matching page's own share of the score.
-func scorePages(db *sql.DB, match string, scores map[int64]float64) error {
-	rows, err := db.Query(`SELECT rowid, -bm25(page_text, `+pageWeights+`) FROM page_text WHERE page_text MATCH ?`, match)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = rows.Close() }()
-	for rows.Next() {
-		var id int64
-		var score float64
-		if err := rows.Scan(&id, &score); err != nil {
-			return err
-		}
-		scores[id] = pageShare * score
-	}
-	return rows.Err()
-}
-
 // scoreSections adds the score of each page's best section, and returns the
 // section to show for each page.
-func scoreSections(db *sql.DB, match, query string, scores map[int64]float64) (map[int64]int64, error) {
-	rows, err := db.Query(`
-		SELECT t.id, s.page_id, t.heading, t.size, t.score FROM (
-			SELECT rowid AS id, heading, length(body) AS size, -bm25(section_text, `+sectionWeights+`) AS score
-			FROM section_text WHERE section_text MATCH ? ORDER BY score DESC LIMIT ?
-		) t JOIN sections s ON s.id = t.id ORDER BY t.score DESC, t.id`, match, maxSections)
+func (r *Rarity) scoreSections(db *sql.DB, words []string, scores map[int64]float64) (map[int64]int64, error) {
+	found, err := scoreTable(db, sectionTable, words, r.section)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
+	ids := slices.SortedFunc(maps.Keys(found), func(a, b int64) int {
+		return cmp.Or(cmp.Compare(found[b], found[a]), cmp.Compare(a, b))
+	})
 	show, showScore := map[int64]int64{}, map[int64]float64{}
-	for rows.Next() {
-		var section, page int64
+	for _, section := range ids[:min(len(ids), maxSections)] {
+		var page int64
 		var heading string
 		var size int
-		var score float64
-		if err := rows.Scan(&section, &page, &heading, &size, &score); err != nil {
+		err := db.QueryRow(`SELECT s.page_id, t.heading, length(t.body) FROM section_text t JOIN sections s ON s.id = t.rowid WHERE t.rowid = ?`, section).
+			Scan(&page, &heading, &size)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
 			return nil, err
 		}
+		score := found[section]
 		_, seen := show[page]
 		if !seen {
 			scores[page] += (1 - pageShare) * score
 		}
-		if s := displayScore(score, heading, size, query); !seen || s > showScore[page] {
-			show[page], showScore[page] = section, s
+		if d := displayScore(score, heading, size, r.query); !seen || d > showScore[page] {
+			show[page], showScore[page] = section, d
 		}
 	}
-	return show, rows.Err()
+	return show, nil
 }
 
 // loadHit reads the details of one result. section is zero when only the page
@@ -267,10 +265,10 @@ func wordSet(s string) map[string]bool {
 	return out
 }
 
-// matchExpr turns free text into an FTS5 expression matching any of its words.
+// matchWords splits free text into FTS5 expressions, one for each of its words.
 // Every word is quoted, so FTS5 operators in the query have no effect. When a
 // query holds only question words, they are kept.
-func matchExpr(query string) string {
+func matchWords(query string) []string {
 	var all, useful []string
 	for _, w := range queryWord.FindAllString(query, -1) {
 		w = strings.Trim(w, "'-_")
@@ -286,7 +284,7 @@ func matchExpr(query string) string {
 	if len(useful) == 0 {
 		useful = all
 	}
-	return strings.Join(useful, " OR ")
+	return useful
 }
 
 // openRead opens name's index without creating it. The mode is rw because SQLite

@@ -6,6 +6,17 @@ planned next is in the [roadmap](ROADMAP.md).
 
 Each section below is also published as that version's GitHub release notes.
 
+## v0.9.0 (22 December 2026)
+
+Go projects get the docs for every package they use.
+
+- **`pinax init` for Go:** each module in `go.mod` now gets its reference and README from pkg.go.dev, at the exact version you use. Popular packages with their own guides, such as Gin and Cobra, still use those.
+- **Add one yourself:** `pinax add https://pkg.go.dev/github.com/google/uuid@v1.6.0`.
+- **One function at a time:** every function, method and type is its own section, so agents can read just the one they need.
+- **Private modules stay private:** names covered by your `GOPRIVATE` or `GONOPROXY` setting are never sent to pkg.go.dev. Others are sent only after you agree to add the docs.
+- **`replace` in `go.mod`:** a module replaced by a fork gets the fork's docs, and one replaced by a local folder is left out.
+- **Better results when searching every site:** a word such as "uuid" used to count for almost nothing in the docs that are all about it, so other sites won. Across five sites, the right page is now in the top five for 45 of 50 test questions, up from 40.
+
 ## v0.8.0 (22 December 2026)
 
 See what changed in the docs since you last read them.

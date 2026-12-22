@@ -55,10 +55,13 @@ jobs:
               echo "::notice::skipping $url — requires JINA_API_KEY (not set)"
               continue
             fi
-            # Mirror cmd/pinax.deriveName: strip scheme + path, dots -> dashes.
-            name=$(echo "$url" | sed -E 's#^https?://##; s#/.*##; s#\.#-#g')
+            titles_only=--titles-only
+            if [ "$(yq -r ".sites[$i].readText // false" .github/canary-sites.yml)" = "true" ]; then
+              titles_only=
+            fi
+            name="canary-$i"
             echo "::group::$url ($platform)"
-            if ! ./pinax add "$url" --titles-only --max-pages "$max_pages" 2>&1 | tee "reports/add-$i.log"; then
+            if ! ./pinax add "$url" --name "$name" $titles_only --max-pages "$max_pages" 2>&1 | tee "reports/add-$i.log"; then
               echo "::error::pinax add failed for $url"
               failures+=("$url|add failed|see reports/add-$i.log")
               echo "::endgroup::"

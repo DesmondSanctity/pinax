@@ -63,7 +63,18 @@ minutes.
 - [x] Keep page history. The page cache overwrites old copies.
 - [x] Add `pinax diff` and a `what_changed` MCP tool.
 
-## After v0.8: Easier to discover and install
+## v0.9: Go packages
+
+- [x] Read Go module docs from pkg.go.dev at the versions in `go.mod`, and use
+      them in `pinax init`.
+- [x] Make scores comparable between sites, so that searching all of them finds
+      the right package.
+
+**Result (December 2026):** on 24 questions about six Go modules
+(`eval/go-questions.json`), searching all of them puts the right page in the top
+5 for 23, up from 14.
+
+## After v0.9: Easier to discover and install
 
 - [ ] Redesign the landing page.
 - [ ] Rework the docs.

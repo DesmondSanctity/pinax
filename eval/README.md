@@ -42,6 +42,14 @@ picked.
 | v0.6, all five sites at once    | 40/50      | 18/25          | 31/50      |
 | v0.6.1                          | 45/50      | 20/25          | 34/50      |
 | v0.6.1, all five sites at once  | 40/50      | 17/25          | 29/50      |
+| v0.9, all five sites at once    | 45/50      | 21/25          | 33/50      |
+
+From v0.9, a word's rarity is measured across every site being searched. Before
+that, each site judged it alone. `go-questions.json` has 24 questions about six
+Go modules, written before looking at any results. To run it, use `pinax init`
+in a project with the modules and versions it names, then
+`go run ./cmd/pinax-eval -questions eval/go-questions.json -across`. The right
+page is in the top five for 23, up from 14 without that change.
 
 The right section is shown for 22 of 38 questions in v0.6.1. Favouring sections
 that contain more of the question's words was tried and rejected: it gained 2 on

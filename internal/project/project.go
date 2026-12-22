@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -25,7 +26,8 @@ const (
 
 // Dependency is a package a project uses directly. Version is the installed or
 // locked version when known, else the lowest the project's range allows. It is
-// empty when the project doesn't pin it down.
+// empty when the project doesn't pin it down. The Name of a Go module is its
+// whole path, including a suffix such as /v2.
 type Dependency struct {
 	Ecosystem string
 	Name      string
@@ -122,30 +124,62 @@ func installedNPM(dir, name string) string {
 	}
 }
 
-var majorSuffix = regexp.MustCompile(`/v\d+$`)
-
+// readGoMod returns the modules a go.mod file requires directly. A module that is
+// replaced by another one is returned as that one, because its code is what the
+// project runs. One replaced by a local folder has no published docs, so it is
+// left out.
 func readGoMod(data []byte) []Dependency {
-	var deps []Dependency
-	inBlock := false
+	type module struct{ path, version string }
+	var required []module
+	replaced := map[module]module{}
+	block := ""
 	for line := range strings.Lines(string(data)) {
-		line = strings.TrimSpace(line)
+		code, comment, _ := strings.Cut(line, "//")
+		fields := strings.Fields(code)
 		switch {
-		case line == "require (":
-			inBlock = true
+		case len(fields) == 0:
 			continue
-		case line == ")":
-			inBlock = false
+		case fields[0] == ")":
+			block = ""
 			continue
-		case strings.HasPrefix(line, "require "):
-			line = strings.TrimPrefix(line, "require ")
-		case !inBlock:
+		case len(fields) == 2 && fields[1] == "(":
+			block = fields[0]
 			continue
 		}
-		fields := strings.Fields(line)
-		if len(fields) < 2 || strings.HasSuffix(line, "// indirect") {
-			continue
+		verb := block
+		if verb == "" {
+			verb, fields = fields[0], fields[1:]
 		}
-		deps = append(deps, Dependency{Go, majorSuffix.ReplaceAllString(fields[0], ""), strings.TrimPrefix(fields[1], "v")})
+		switch {
+		case verb == "require" && len(fields) == 2 && strings.TrimSpace(comment) != "indirect":
+			required = append(required, module{fields[0], fields[1]})
+		case verb == "replace":
+			arrow := slices.Index(fields, "=>")
+			if arrow < 1 || arrow+1 >= len(fields) {
+				continue
+			}
+			from, to := module{path: fields[0]}, module{path: fields[arrow+1]}
+			if arrow == 2 {
+				from.version = fields[1]
+			}
+			if arrow+2 < len(fields) {
+				to.version = fields[arrow+2]
+			}
+			replaced[from] = to
+		}
+	}
+	var deps []Dependency
+	for _, m := range required {
+		to, ok := replaced[m]
+		if !ok {
+			to, ok = replaced[module{path: m.path}]
+		}
+		if ok {
+			m = to
+		}
+		if m.version != "" {
+			deps = append(deps, Dependency{Go, m.path, strings.TrimPrefix(m.version, "v")})
+		}
 	}
 	return deps
 }

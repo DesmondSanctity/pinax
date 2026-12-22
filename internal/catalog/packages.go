@@ -46,8 +46,14 @@ func WithPackages() *Catalog {
 	return c
 }
 
-// ForPackage finds the docs for a package at a version, which may be empty.
+var majorSuffix = regexp.MustCompile(`/v\d+$`)
+
+// ForPackage finds the docs for a package at a version, which may be empty. Go
+// modules are listed without a major version suffix such as /v2.
 func (c *Catalog) ForPackage(ecosystem, name, version string) (Docs, bool) {
+	if ecosystem == "go" {
+		name = majorSuffix.ReplaceAllString(name, "")
+	}
 	for _, key := range c.Names() {
 		for _, p := range c.Entries[key].Packages[ecosystem] {
 			if p == name {

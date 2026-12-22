@@ -19,13 +19,15 @@ import (
 	"pinax/internal/clientconfig"
 	"pinax/internal/crawler"
 	"pinax/internal/fulltext"
+	"pinax/internal/godoc"
 	"pinax/internal/manifest"
 	"pinax/internal/preflight"
 	"pinax/internal/project"
 )
 
 // initCrawls is how many sites `pinax init` crawls at once. They are different
-// sites, so this doesn't add load to any one of them.
+// sites, so this doesn't add load to any one of them. Go modules do share one
+// site, and package godoc limits the requests to it.
 const initCrawls = 6
 
 // initReportEvery is how many pages pass between progress lines for a site whose
@@ -57,11 +59,27 @@ type planned struct {
 }
 
 // proposal is what `pinax init` found for a project's dependencies. The wrong
-// ones have docs, but only for another version, so they are not added.
+// ones have docs, but only for another version, so they are not added. The
+// private ones are Go modules whose names must not leave the machine.
 type proposal struct {
 	sites   []planned
 	wrong   []planned
 	unknown []string
+	private []string
+}
+
+// docsFor finds the docs for a dependency. The catalog's guides come first, and
+// other Go modules get their reference from pkg.go.dev, which has every version.
+func docsFor(c *catalog.Catalog, d project.Dependency) (docs catalog.Docs, ok, private bool) {
+	docs, ok = c.ForPackage(d.Ecosystem, d.Name, d.Version)
+	if d.Ecosystem != project.Go || d.Version == "" || ok && docs.Fit != catalog.Mismatched {
+		return docs, ok, false
+	}
+	if godoc.Private(d.Name) {
+		return docs, ok, !ok
+	}
+	m := godoc.Module{Path: d.Name, Version: "v" + d.Version}
+	return catalog.Docs{Name: m.Name(), URL: m.URL(), Version: d.Version}, true, false
 }
 
 // plan groups the dependencies by the docs that cover them.
@@ -69,7 +87,11 @@ func plan(c *catalog.Catalog, deps []project.Dependency, skip []string) proposal
 	var p proposal
 	at := map[string]int{}
 	for _, d := range deps {
-		docs, ok := c.ForPackage(d.Ecosystem, d.Name, d.Version)
+		docs, ok, private := docsFor(c, d)
+		if private {
+			p.private = append(p.private, d.Name)
+			continue
+		}
 		if !ok {
 			p.unknown = append(p.unknown, d.Name)
 			continue
@@ -95,6 +117,9 @@ func plan(c *catalog.Catalog, deps []project.Dependency, skip []string) proposal
 
 // describe explains in a few words which version the docs are for.
 func (p planned) describe() string {
+	if _, ok := godoc.ParseURL(p.URL); ok {
+		return "reference for " + p.Version + ", from pkg.go.dev"
+	}
 	switch p.Fit {
 	case catalog.Unversioned:
 		return "one set of docs for all versions"
@@ -113,6 +138,15 @@ func (p planned) uses() string {
 	return strings.Join(out, ", ")
 }
 
+// nameWidth is how wide the column of names has to be.
+func (p proposal) nameWidth() int {
+	width := 18
+	for _, s := range p.sites {
+		width = max(width, len(s.Name))
+	}
+	return width
+}
+
 func (p proposal) print(w io.Writer, files []string) {
 	fmt.Fprintf(w, "Read %s. ", strings.Join(files, ", "))
 	if len(p.sites) > 0 {
@@ -121,13 +155,16 @@ func (p proposal) print(w io.Writer, files []string) {
 		fmt.Fprint(w, "Pinax has no matching docs to add for this project yet.\n")
 	}
 	for _, s := range p.sites {
-		fmt.Fprintf(w, "  %-18s %-34s %s\n", s.Name, truncate(s.uses(), 34), s.describe())
+		fmt.Fprintf(w, "  %-*s %-34s %s\n", p.nameWidth(), s.Name, truncate(s.uses(), 34), s.describe())
 	}
 	if len(p.wrong) > 0 {
 		fmt.Fprint(w, "\nLeft out, because the docs are for another version:\n\n")
 		for _, s := range p.wrong {
 			fmt.Fprintf(w, "  %-18s %-34s only %s; to use those anyway: pinax add %s\n", s.Name, truncate(s.uses(), 34), s.Version, s.Name)
 		}
+	}
+	if len(p.private) > 0 {
+		fmt.Fprintf(w, "\nLeft out, because your Go settings say they are private: %s\n", truncate(strings.Join(p.private, ", "), 200))
 	}
 	if len(p.unknown) > 0 {
 		fmt.Fprintf(w, "\nNot in the catalog: %s\nTo add one yourself, use the address of its docs: pinax add <url>\n", truncate(strings.Join(p.unknown, ", "), 200))
@@ -173,11 +210,12 @@ func cmdInit(args []string) error {
 // site is listed, without waiting for the text.
 func runInit(ctx context.Context, sites []planned, connect bool) error {
 	added := make([]*manifest.Manifest, len(sites))
+	width := proposal{sites: sites}.nameWidth()
 	var printing sync.Mutex
 	report := func(name, format string, a ...any) {
 		printing.Lock()
 		defer printing.Unlock()
-		fmt.Printf("  %-18s %s\n", name, fmt.Sprintf(format, a...))
+		fmt.Printf("  %-*s %s\n", width, name, fmt.Sprintf(format, a...))
 	}
 	crawls, reads := make(chan struct{}, initCrawls), make(chan struct{}, initCrawls)
 	var listed, finished sync.WaitGroup
@@ -282,7 +320,7 @@ func addSite(ctx context.Context, d catalog.Docs, progress func(pages int)) (*ma
 	if err != nil {
 		return nil, err
 	}
-	if preflight.Check(ctx, res.Pages, preflight.Options{}).ShouldRefuse {
+	if res.Source != crawler.SourceGo && preflight.Check(ctx, res.Pages, preflight.Options{}).ShouldRefuse {
 		return nil, fmt.Errorf("its pages need a renderer; try `pinax add %s --name %s`", d.URL, d.Name)
 	}
 	m := manifest.FromCrawlResult(d.Name, res)

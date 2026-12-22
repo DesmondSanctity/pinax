@@ -31,6 +31,13 @@ Docs for another version are never added. If the catalog only has the wrong
 one, `pinax init` says so and leaves it out. Some sites have a single set of
 docs for every version, and those are marked.
 
+Go modules that aren't in the catalog get their reference and README from
+[pkg.go.dev](https://pkg.go.dev), at the version in `go.mod`. That sends their
+names to pkg.go.dev once you agree to add them. Modules covered by your
+`GOPRIVATE` or `GONOPROXY` setting are never sent. A module that `go.mod`
+replaces with a fork gets the fork's docs, and one replaced by a local folder is
+left out.
+
 It then connects your agents to just these docs, so another project's version
 can't turn up in results. It writes `.mcp.json` for Claude Code,
 `.cursor/mcp.json` if the project has a `.cursor` folder, and `opencode.json`
@@ -65,6 +72,10 @@ pinax add <url|catalog-name[@version]> \
 | `--no-preflight`       | off     | skip the content density gate (see [Troubleshooting](/docs/troubleshooting))                                                            |
 | `--renderer`           | `auto`  | JS renderer mode for SPA sites: `auto` escalates on preflight failure, `jina` forces it, `off` refuses (v0.5+, requires `JINA_API_KEY`) |
 | `--render-concurrency` | `8`     | worker semaphore inside the renderer; combined with a 400 RPM cap, a 500-page SPA takes ~75s                                            |
+
+For a Go module, use its pkg.go.dev address, such as
+`https://pkg.go.dev/github.com/google/uuid@v1.6.0`. Without a version, you get
+the latest.
 
 Use `nextjs@14` for an older version from the catalog. When a URL has a version
 in its path, such as `https://nuxt.com/docs/3.x`, only pages of that version are

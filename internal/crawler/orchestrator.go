@@ -3,9 +3,12 @@ package crawler
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"net/url"
 	"strings"
 	"time"
+
+	"pinax/internal/godoc"
 )
 
 // Crawl is the top-level entrypoint. It selects a discovery strategy in priority
@@ -17,6 +20,10 @@ import (
 // CrawlResult.Discovery for `pinax doctor` to render.
 func Crawl(ctx context.Context, baseURL string, opts Options) (*CrawlResult, error) {
 	start := time.Now()
+
+	if m, ok := godoc.ParseURL(baseURL); ok {
+		return crawlGoModule(ctx, m, baseURL, start, opts)
+	}
 
 	detection := DetectPlatform(baseURL)
 	var discovery []DiscoveryProbe
@@ -60,6 +67,23 @@ func Crawl(ctx context.Context, baseURL string, opts Options) (*CrawlResult, err
 	}
 	discovery = append(discovery, DiscoveryProbe{Strategy: "bfs", Status: "ok", Pages: len(pages), Used: true})
 	return buildResult(pages, baseURL, string(detection.Platform), "bfs", start, discovery, opts)
+}
+
+// SourceGo is the Source of docs that come from the pkg.go.dev API. Their pages
+// are always readable, so they need no content-density check.
+const SourceGo = "pkg.go.dev"
+
+func crawlGoModule(ctx context.Context, m godoc.Module, baseURL string, start time.Time, opts Options) (*CrawlResult, error) {
+	found, err := godoc.Pages(ctx, &http.Client{Timeout: 30 * time.Second}, m)
+	if err != nil {
+		return nil, err
+	}
+	pages := make([]Page, 0, len(found))
+	for _, p := range found {
+		pages = append(pages, Page{URL: p.URL, Title: p.Title, Section: p.Section, ContentURL: p.ContentURL})
+	}
+	discovery := []DiscoveryProbe{{Strategy: SourceGo, Status: "ok", Pages: len(pages), Used: true}}
+	return buildResult(pages, baseURL, SourceGo, SourceGo, start, discovery, opts)
 }
 
 // holdToScope drops pages outside scope, and marks the probes as unused when

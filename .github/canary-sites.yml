@@ -76,3 +76,10 @@ sites:
     platform: nextjs-streaming+llms.txt
     minPages: 80
     minProse: 3000
+  # Go modules come from the pkg.go.dev JSON API. readText reads the pages too,
+  # which fails if the API's answers change.
+  - url: https://pkg.go.dev/github.com/google/uuid@v1.6.0
+    platform: pkg.go.dev-api
+    minPages: 2
+    minProse: 0
+    readText: true

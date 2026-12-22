@@ -22,7 +22,7 @@ const maxSectionLevel = 4
 var (
 	headingLine  = regexp.MustCompile(`^(#{1,6})\s+(.+?)\s*#*\s*$`)
 	jsxAnchor    = regexp.MustCompile(`\s*\{/\*\s*(.*?)\s*\*/\}`)
-	curlyAnchor  = regexp.MustCompile(`\s*\{#([\w-]+)\}\s*$`)
+	curlyAnchor  = regexp.MustCompile(`\s*\{#([\w.-]+)\}\s*$`)
 	markdownLink = regexp.MustCompile(`!?\[([^\]]*)\]\([^)]*\)`)
 )
 
