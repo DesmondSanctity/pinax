@@ -13,6 +13,7 @@ See what changed in the docs since you last read them.
 - **`pinax diff <name>`:** shows the pages that were added, removed or changed since the previous `pinax refresh`, with the lines that differ. Use `--since 2w` or `--since 2026-12-01` to look further back.
 - **`what_changed` for agents:** a new tool that gives your agent the same answer, so it can check what changed before an upgrade.
 - **Only real changes:** formatting, link addresses and edits repeated across many pages, such as a new footer, are left out.
+- **Fixed: adding some large sites never finished.** On a site without a page list and with more than about 1,000 links, `pinax add` could hang forever. `pinax init` and `pinax refresh` could too.
 
 **When you upgrade:** history starts the next time each site is read. Run `pinax refresh <name>` once now, and changes will show from the refresh after that. It adds roughly 15% to the space a site's text index takes, and keeps about 180 days.
 
