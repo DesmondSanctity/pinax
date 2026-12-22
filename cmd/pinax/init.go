@@ -109,7 +109,13 @@ func (p planned) uses() string {
 	return strings.Join(out, ", ")
 }
 
-func (p proposal) print(w io.Writer) {
+func (p proposal) print(w io.Writer, files []string) {
+	fmt.Fprintf(w, "Read %s. ", strings.Join(files, ", "))
+	if len(p.sites) > 0 {
+		fmt.Fprint(w, "Docs to add:\n\n")
+	} else {
+		fmt.Fprint(w, "Pinax has no matching docs to add for this project yet.\n")
+	}
 	for _, s := range p.sites {
 		fmt.Fprintf(w, "  %-18s %-34s %s\n", s.Name, truncate(s.uses(), 34), s.describe())
 	}
@@ -120,7 +126,7 @@ func (p proposal) print(w io.Writer) {
 		}
 	}
 	if len(p.unknown) > 0 {
-		fmt.Fprintf(w, "\nNot in the catalog: %s\nAdd any of them with `pinax add <url>`.\n", truncate(strings.Join(p.unknown, ", "), 200))
+		fmt.Fprintf(w, "\nNot in the catalog: %s\nTo add one yourself, use the address of its docs: pinax add <url>\n", truncate(strings.Join(p.unknown, ", "), 200))
 	}
 }
 
@@ -137,12 +143,8 @@ func cmdInit(args []string) error {
 		return fmt.Errorf("init: no %s here; run this in your project's folder", strings.Join(project.Files, ", "))
 	}
 	found := plan(catalog.WithPackages(), deps, o.skip)
-	fmt.Printf("Read %s. Docs to add:\n\n", strings.Join(files, ", "))
-	found.print(os.Stdout)
-	if len(found.sites) == 0 {
-		return errors.New("init: found no docs to add for this project")
-	}
-	if *o.dryRun {
+	found.print(os.Stdout, files)
+	if len(found.sites) == 0 || *o.dryRun {
 		return nil
 	}
 	if !*o.yes {
