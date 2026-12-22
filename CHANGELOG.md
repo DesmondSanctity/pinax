@@ -6,6 +6,23 @@ planned next is in the [roadmap](ROADMAP.md).
 
 Each section below is also published as that version's GitHub release notes.
 
+## v0.6.0 (22 December 2026)
+
+Search now looks inside pages, not just at their titles.
+
+- **Full-text search:** `pinax add` downloads every page and indexes its text on your machine, so agents can find an error message, an option name or the answer to a question. On 50 test questions, the right page was in the top five 45 times, up from 18.
+- **The part that matters:** each result can show the best matching heading, a link to it and a short snippet. `get_page` can return just that section instead of a long page.
+- **Better cross-site search:** when you search all your docs at once, the best matches come first, whichever site they're from.
+- **Pick up where you left off:** if `pinax add` is interrupted, `pinax refresh <name>` continues with the pages that are left.
+- **`--titles-only`** skips downloading page text and searches titles and URLs, as before.
+- **Fairer ranking:** common words no longer count for too much in title search.
+
+**Upgrading**
+
+- Run `pinax refresh <name>` for each site you've already added. Until then it's searched by title only, and `pinax list` marks it `titles only`.
+- Adding or refreshing a site now reads every page. For sites that use Jina, this uses more of your quota.
+- `search_pages` returns 20 results by default instead of 50, because each one is longer. Agents can still ask for more with `limit`.
+
 ## v0.5.1 (22 December 2026)
 
 Next.js docs that looked empty now work without an API key.
