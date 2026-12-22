@@ -41,7 +41,7 @@ picked.
 | v0.6 (page text)                | 45/50      | 20/25          | 35/50      |
 | v0.6, all five sites at once    | 40/50      | 18/25          | 31/50      |
 | v0.6.1                          | 45/50      | 20/25          | 34/50      |
-| v0.6.1, all five sites at once  | 40/50      | 18/25          | 29/50      |
+| v0.6.1, all five sites at once  | 40/50      | 17/25          | 29/50      |
 
 The right section is shown for 22 of 38 questions in v0.6.1. Favouring sections
 that contain more of the question's words was tried and rejected: it gained 2 on
