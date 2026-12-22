@@ -7,7 +7,14 @@
       "https://nextjs.org/docs/app/api-reference/functions/cookies",
       "https://nextjs.org/docs/app/api-reference/file-conventions/proxy"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Getting a cookie",
+      "Deleting cookies",
+      "cookies",
+      "get(name)",
+      "delete(name)"
+    ]
   },
   {
     "docs": "nextjs",
@@ -15,7 +22,10 @@
     "want": [
       "https://nextjs.org/docs/app/api-reference/functions/fetch"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "Memoization"
+    ]
   },
   {
     "docs": "nextjs",
@@ -31,7 +41,11 @@
     "want": [
       "https://nextjs.org/docs/app/api-reference/file-conventions/template"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "Behavior",
+      "Templates during navigation and remounting"
+    ]
   },
   {
     "docs": "nextjs",
@@ -40,7 +54,11 @@
       "https://nextjs.org/docs/app/api-reference/file-conventions/not-found",
       "https://nextjs.org/docs/app/api-reference/functions/not-found"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "not-found.js",
+      "global-not-found.js (experimental)"
+    ]
   },
   {
     "docs": "nextjs",
@@ -48,7 +66,13 @@
     "want": [
       "https://nextjs.org/docs/app/guides/migrating/turbopack"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "Module resolution and loaders",
+      "Replace DefinePlugin constants with compiler.define",
+      "Custom webpack loaders",
+      "Custom webpack plugins"
+    ]
   },
   {
     "docs": "nextjs",
@@ -56,7 +80,10 @@
     "want": [
       "https://nextjs.org/docs/app/guides/local-development"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "2. Avoid common Docker pitfalls"
+    ]
   },
   {
     "docs": "nextjs",
@@ -88,7 +115,12 @@
     "want": [
       "https://nextjs.org/docs/app/api-reference/directives/use-cache"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Serialization",
+      "Supported types",
+      "Unsupported types"
+    ]
   },
   {
     "docs": "react",
@@ -96,7 +128,11 @@
     "want": [
       "https://react.dev/learn/state-as-a-snapshot"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "Rendering takes a snapshot in time",
+      "State over time"
+    ]
   },
   {
     "docs": "react",
@@ -104,7 +140,10 @@
     "want": [
       "https://react.dev/reference/react-dom/flushSync"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Flushing updates for third-party integrations"
+    ]
   },
   {
     "docs": "react",
@@ -112,7 +151,10 @@
     "want": [
       "https://react.dev/learn/importing-and-exporting-components"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "Default vs named exports"
+    ]
   },
   {
     "docs": "react",
@@ -120,7 +162,11 @@
     "want": [
       "https://react.dev/reference/eslint-plugin-react-hooks/lints/preserve-manual-memoization"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Rule Details",
+      "Invalid"
+    ]
   },
   {
     "docs": "react",
@@ -129,7 +175,11 @@
       "https://react.dev/reference/react/useReducer",
       "https://react.dev/reference/react/useState"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "Avoiding recreating the initial state",
+      "Passing the initializer function"
+    ]
   },
   {
     "docs": "react",
@@ -137,7 +187,10 @@
     "want": [
       "https://react.dev/reference/react-dom/preload"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Preloading a font"
+    ]
   },
   {
     "docs": "react",
@@ -145,7 +198,10 @@
     "want": [
       "https://react.dev/learn/tutorial-tic-tac-toe"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "Declaring a winner"
+    ]
   },
   {
     "docs": "react",
@@ -153,7 +209,10 @@
     "want": [
       "https://react.dev/learn/responding-to-events"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Stopping propagation"
+    ]
   },
   {
     "docs": "react",
@@ -161,7 +220,11 @@
     "want": [
       "https://react.dev/reference/react-compiler/panicThreshold"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "panicThreshold",
+      "Options"
+    ]
   },
   {
     "docs": "react",
@@ -169,7 +232,10 @@
     "want": [
       "https://react.dev/reference/react/useInsertionEffect"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Injecting dynamic styles from CSS-in-JS libraries"
+    ]
   },
   {
     "docs": "resend",
@@ -177,7 +243,10 @@
     "want": [
       "https://resend.com/docs/mcp-server"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "HTTP Transport"
+    ]
   },
   {
     "docs": "resend",
@@ -201,7 +270,12 @@
     "want": [
       "https://resend.com/docs/guides/dns/squarespace"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Add MX SPF Record",
+      "Add TXT SPF Record",
+      "Add TXT DKIM Records"
+    ]
   },
   {
     "docs": "resend",
@@ -209,7 +283,10 @@
     "want": [
       "https://resend.com/docs/knowledge-base/how-to-handle-api-keys"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "Key Rotation"
+    ]
   },
   {
     "docs": "resend",
@@ -217,7 +294,10 @@
     "want": [
       "https://resend.com/docs/knowledge-base/does-resend-approve-use-cases"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Common questions"
+    ]
   },
   {
     "docs": "resend",
@@ -249,7 +329,10 @@
     "want": [
       "https://resend.com/docs/knowledge-base/n8n-integration"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Human in the Loop (Send and Wait)"
+    ]
   },
   {
     "docs": "modal",
@@ -258,7 +341,10 @@
       "https://modal.com/docs/guide/runtime-and-platform",
       "https://modal.com/docs/guide/docker-in-sandboxes"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "Running Docker in a Sandbox"
+    ]
   },
   {
     "docs": "modal",
@@ -266,7 +352,12 @@
     "want": [
       "https://modal.com/docs/examples/computer_use_linux_desktop"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Control the desktop with Sandbox.exec",
+      "Show the screen to a multimodal LLM",
+      "Hand the desktop to an agent"
+    ]
   },
   {
     "docs": "modal",
@@ -274,7 +365,10 @@
     "want": [
       "https://modal.com/docs/guide/cloud-bucket-mounts"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "Mounting Cloudflare R2 buckets"
+    ]
   },
   {
     "docs": "modal",
@@ -283,7 +377,11 @@
       "https://modal.com/docs/examples/hello_world",
       "https://modal.com/docs/guide/scale"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Parallel execution of inputs",
+      "You can map over more data"
+    ]
   },
   {
     "docs": "modal",
@@ -291,7 +389,10 @@
     "want": [
       "https://modal.com/docs/cli/latest/endpoint"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "modal endpoint logs"
+    ]
   },
   {
     "docs": "modal",
@@ -300,7 +401,11 @@
       "https://modal.com/docs/sdk/py/latest/concurrent",
       "https://modal.com/docs/guide/concurrent-inputs"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Setting a concurrency target",
+      "concurrent"
+    ]
   },
   {
     "docs": "modal",
@@ -309,7 +414,13 @@
       "https://modal.com/docs/guide/saml-sso",
       "https://modal.com/docs/guide/okta-sso"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "Step 1: Add Modal app to Okta Applications",
+      "Step 2: Link your Workspace to Okta Modal application",
+      "Step 1: Configure your IdP",
+      "Step 2: Link your Workspace to your IdP"
+    ]
   },
   {
     "docs": "modal",
@@ -317,7 +428,10 @@
     "want": [
       "https://modal.com/docs/examples/s3_bucket_mount"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Analyze data with DuckDB"
+    ]
   },
   {
     "docs": "modal",
@@ -326,7 +440,12 @@
       "https://modal.com/docs/guide/billing",
       "https://modal.com/docs/guide/budgets"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "Budgets",
+      "Workspace budgets",
+      "Spend limits"
+    ]
   },
   {
     "docs": "modal",
@@ -334,7 +453,10 @@
     "want": [
       "https://modal.com/docs/examples/sglang_low_latency"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Parallelizing token generation with speculative decoding"
+    ]
   },
   {
     "docs": "mono",
@@ -342,7 +464,12 @@
     "want": [
       "https://docs.mono.co/docs/payments/split-payments"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "Step 1: Create a Sub-Account",
+      "Split Payments in API Requests",
+      "Initiate Payment API Example with Split"
+    ]
   },
   {
     "docs": "mono",
@@ -358,7 +485,11 @@
     "want": [
       "https://docs.mono.co/docs/financial-data/account-information"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "Account Information",
+      "Account Fields"
+    ]
   },
   {
     "docs": "mono",
@@ -366,7 +497,10 @@
     "want": [
       "https://docs.mono.co/docs/financial-data/reauth-link"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Step 1: Initiate Account Reauth URL"
+    ]
   },
   {
     "docs": "mono",
@@ -383,7 +517,10 @@
     "want": [
       "https://docs.mono.co/docs/financial-data/unlink"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Unlink (Disconnection)"
+    ]
   },
   {
     "docs": "mono",
@@ -399,7 +536,10 @@
     "want": [
       "https://docs.mono.co/docs/lookup/intl-passport"
     ],
-    "set": "tune"
+    "set": "tune",
+    "sections": [
+      "Step 1: Make a Passport Lookup Request"
+    ]
   },
   {
     "docs": "mono",
@@ -408,6 +548,12 @@
       "https://docs.mono.co/docs/payments/onetime/overview",
       "https://docs.mono.co/docs/payments/onetime/integration-guide"
     ],
-    "set": "holdout"
+    "set": "holdout",
+    "sections": [
+      "One-time payments",
+      "One-time Debit (Naira)",
+      "Step 1: Initiate the payment request",
+      "One-time payment"
+    ]
   }
 ]

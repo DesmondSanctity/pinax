@@ -17,6 +17,8 @@ Older sites index themselves, and search results are easier to read.
 - **Missing articles:** a page whose layout was labelled with a word such as "toc" could come out with only its title. Its text is now kept.
 - **Links open the web page:** results from sites that list Markdown files now link to the normal page, when the site has one.
 - **Cleaner snippets:** quote marks, card labels and link addresses no longer take up space in search results.
+- **No more menu text:** menus and other sections repeated across a site are left out of search, and `get_page` skips menus that sit next to the article.
+- **More useful sections:** a result now prefers the part that answers the question over a near-empty section or a background one such as "Prerequisites".
 - **`pinax config claude`** now says that it only prints the settings, and shows the command that connects Claude Code.
 
 **Upgrading**

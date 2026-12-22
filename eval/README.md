@@ -25,6 +25,11 @@ export HOME=$(mktemp -d)
 go run ./cmd/pinax-eval -v
 ```
 
+38 of the questions also name the sections that answer them. The `section` score
+counts how often the right page is in the top five and shows one of those. The
+labels were chosen from the headings, before looking at which section search
+picked.
+
 `-v` lists the misses. `-across` searches all five sites at once.
 
 ## Results, December 2026
@@ -35,5 +40,11 @@ go run ./cmd/pinax-eval -v
 | v0.5.1 with the ranking fix     | 18/50      | 9/25           | 11/50      |
 | v0.6 (page text)                | 45/50      | 20/25          | 35/50      |
 | v0.6, all five sites at once    | 40/50      | 18/25          | 31/50      |
+| v0.6.1                          | 45/50      | 20/25          | 34/50      |
+| v0.6.1, all five sites at once  | 40/50      | 18/25          | 29/50      |
+
+The right section is shown for 22 of 38 questions in v0.6.1. Favouring sections
+that contain more of the question's words was tried and rejected: it gained 2 on
+the `tune` half and lost 3 on `holdout`.
 
 The sites change over time, so expect small differences.
