@@ -697,6 +697,7 @@ func (d *Deps) Register(s *mcpsrv.MCPServer, wrap func(mcpsrv.ToolHandlerFunc) m
 	s.AddTool(SearchPagesTool(), wrap(d.SearchPages))
 	s.AddTool(GetSectionPagesTool(), wrap(d.GetSectionPages))
 	s.AddTool(GetPageTool(), wrap(d.GetPage))
+	s.AddTool(WhatChangedTool(), wrap(d.WhatChanged))
 }
 
 // ---------- helpers ----------

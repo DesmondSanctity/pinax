@@ -20,6 +20,7 @@ import (
 	"pinax/internal/crawler"
 	"pinax/internal/doctor"
 	"pinax/internal/fulltext"
+	"pinax/internal/history"
 	"pinax/internal/logger"
 	"pinax/internal/manifest"
 	mcpserver "pinax/internal/mcp/server"
@@ -46,6 +47,8 @@ func main() {
 		err = cmdRemove(rest)
 	case "refresh":
 		err = cmdRefresh(rest)
+	case "diff":
+		err = cmdDiff(rest)
 	case "search":
 		err = cmdSearch(rest)
 	case "doctor":
@@ -89,6 +92,7 @@ Usage:
   pinax list
   pinax remove <name>
   pinax refresh <name> [--rebuild-index]
+  pinax diff <name> [--since WHEN] [--limit N]
   pinax search <name> <query>
   pinax doctor <name> [--json]
   pinax serve [<name> ...] [--http] [--port N]
@@ -128,6 +132,12 @@ func printCommandHelp(w io.Writer, cmd string) {
 		fs := flag.NewFlagSet("refresh", flag.ContinueOnError)
 		fs.Bool("rebuild-index", false, "only rebuild the title index; skip re-crawling")
 		fmt.Fprintln(w, "Usage: pinax refresh <name> [flags]")
+		fs.SetOutput(w)
+		fs.PrintDefaults()
+	case "diff":
+		fs, _ := newDiffFlags()
+		fmt.Fprintln(w, "Usage: pinax diff <name> [flags]")
+		fmt.Fprintln(w, "  Shows what changed in the docs since the previous `pinax refresh`.")
 		fs.SetOutput(w)
 		fs.PrintDefaults()
 	case "search":
@@ -453,6 +463,9 @@ func cmdRemove(args []string) error {
 		return err
 	}
 	if err := fulltext.Delete(args[0]); err != nil {
+		return err
+	}
+	if err := history.Delete(args[0]); err != nil {
 		return err
 	}
 	fmt.Printf("removed %s\n", args[0])
