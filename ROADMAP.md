@@ -47,13 +47,13 @@ least 80% of the time. Measure v0.5 first for comparison.
 
 ## v0.7: `pinax init`
 
-- [ ] Read `package.json`, `go.mod` and `pyproject.toml`, match dependencies to
+- [x] Read `package.json`, `go.mod` and `pyproject.toml`, match dependencies to
       docs, and let the user confirm.
-- [ ] Add package names and versioned URLs to the catalog, starting with 30
+- [x] Add package names and versioned URLs to the catalog, starting with 30
       popular packages.
-- [ ] Say clearly when a version can't be matched. Many sites publish only
+- [x] Say clearly when a version can't be matched. Many sites publish only
       their latest docs, so this is the hard part.
-- [ ] Write the MCP client config.
+- [x] Write the MCP client config.
 
 **Done when:** a new project goes from install to a useful answer in under two
 minutes.

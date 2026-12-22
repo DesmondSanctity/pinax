@@ -18,7 +18,9 @@ import (
 //
 // Excludes and MaxPages record the --exclude and --max-pages flags given to
 // `pinax add`, so later crawls reproduce the same page set. TitlesOnly records
-// --titles-only: page text is not downloaded or searched.
+// --titles-only: page text is not downloaded or searched. Scope, when set, is
+// the URL that every page must be at or below, which holds a crawl to one
+// version of the docs.
 type Manifest struct {
 	Name      string         `json:"name"`
 	BaseURL   string         `json:"baseUrl"`
@@ -32,6 +34,7 @@ type Manifest struct {
 	Renderer string   `json:"renderer,omitempty"`
 	Excludes []string `json:"excludes,omitempty"`
 	MaxPages int      `json:"maxPages,omitempty"`
+	Scope    string   `json:"scope,omitempty"`
 
 	TitlesOnly bool `json:"titlesOnly,omitempty"`
 }
@@ -40,6 +43,7 @@ type Manifest struct {
 func (m *Manifest) CrawlOptions() crawler.Options {
 	opts := crawler.DefaultOptions()
 	opts.ExcludePaths = m.Excludes
+	opts.Scope = m.Scope
 	if m.MaxPages > 0 {
 		opts.MaxPages = m.MaxPages
 		opts.PageLimit = m.MaxPages

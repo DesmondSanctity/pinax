@@ -6,6 +6,18 @@ planned next is in the [roadmap](ROADMAP.md).
 
 Each section below is also published as that version's GitHub release notes.
 
+## v0.7.0 (22 December 2026)
+
+Docs for the versions your project uses, with one command.
+
+- **`pinax init`:** run it in a project and it reads `package.json`, `go.mod` or `pyproject.toml`, finds the docs for the versions you use, asks before adding them, and connects Claude Code, Cursor and OpenCode in that folder.
+- **Never the wrong version:** if the catalog only has docs for another version, `pinax init` says so and leaves them out.
+- **Older versions by name:** `pinax add nextjs@14` works for every catalog entry with older docs.
+- **Bigger catalog:** it now covers more popular packages, including Vue, Astro, Prisma, NumPy and Gin, and the older versions their sites still publish.
+- **Stays in one version:** adding an address such as `https://nuxt.com/docs/3.x` could add pages from other versions, because many sites list only their newest ones. Pinax now adds only pages of that version, or tells you there are none.
+- **More pages found:** on sites without a page list, Pinax sometimes stopped after one page. It now follows their links. It also tries a site's page list again when the server is briefly unavailable.
+- **Serve several sites:** `pinax serve nextjs-14 react-18` serves just those.
+
 ## v0.6.2 (22 December 2026)
 
 Agents read just the part of a page that answers the question.

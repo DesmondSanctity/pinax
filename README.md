@@ -74,9 +74,22 @@ make build
 
 ## Quick start
 
+In a project with a `package.json`, `go.mod` or `pyproject.toml`:
+
+```sh
+pinax init
+```
+
+It finds the docs for the versions your project uses, asks before adding them,
+and connects Claude Code, Cursor and OpenCode in that folder. Or add sites one
+at a time:
+
 ```sh
 # 1. Index a docs site from the curated catalog…
 pinax add stripe
+
+# …or the docs for an older version
+pinax add nextjs@14
 
 # …or any URL
 pinax add https://docs.convex.dev
@@ -104,9 +117,8 @@ single site; omit it to search across every indexed manifest at once. Call
 
 ### Catalog
 
-`pinax add <name>` resolves through a small built-in catalog (Stripe, React,
-Next.js, Convex, Anthropic, OpenAI, Supabase, Tailwind, FastAPI, Django, Go
-stdlib, Kubernetes, Vercel, Modal, MCP). Anything containing `://`, `.` or
+`pinax add <name>` and `pinax init` use a built-in catalog of popular docs, with
+older versions where the site still has them. Anything containing `://`, `.` or
 `/` is still treated as a URL, so existing scripts keep working.
 
 ```sh
@@ -200,13 +212,14 @@ claude mcp add convex-docs -- pinax serve convex-docs
 ## Commands
 
 ```
-pinax add <url|catalog-name> [--name NAME] [--exclude PATTERN ...] [--max-pages N] [--titles-only] [--no-preflight]
+pinax init [--yes] [--dry-run] [--skip NAME ...] [--no-config]
+pinax add <url|catalog-name[@version]> [--name NAME] [--exclude PATTERN ...] [--max-pages N] [--titles-only] [--no-preflight]
 pinax list
 pinax remove <name>
 pinax refresh <name> [--rebuild-index]
 pinax search <name> <query>
 pinax doctor [<name>...] [--json]
-pinax serve [<name>] [--http] [--port N]
+pinax serve [<name> ...] [--http] [--port N]
 pinax cache clear [--older-than DURATION]
 pinax catalog list|refresh
 pinax config claude [--project] [--split] [--force]
@@ -239,6 +252,8 @@ internal/cache/     SQLite page cache (WAL, TTL applied at read time)
 internal/logger/    SQLite tool-call log store and the HTML log viewer
 internal/mcp/       Unified MCP server, transport (stdio + Streamable HTTP + SSE), tools, middleware
 internal/preflight/ Content-density check that gates `pinax add`
+internal/project/   Reads a project's dependencies and versions for `pinax init`
+internal/clientconfig/ Adds Pinax to project MCP config files
 internal/doctor/    Health diagnosis used by `pinax doctor`
 ```
 

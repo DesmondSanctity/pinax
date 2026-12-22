@@ -102,7 +102,7 @@ func (c *bfs) run(ctx context.Context, startURL string) ([]Page, error) {
 					c.mu.Unlock()
 
 					for _, link := range links {
-						if !c.isSameHost(link) || IsExcluded(link) || matchesExclude(link, c.opts.ExcludePaths) {
+						if !c.isSameHost(link) || !inScope(link, c.opts.Scope) || IsExcluded(link) || matchesExclude(link, c.opts.ExcludePaths) {
 							continue
 						}
 						enqueue(link)
@@ -139,6 +139,8 @@ func (c *bfs) enforceDelay(pageURL string) {
 	c.mu.Unlock()
 }
 
+// fetch reads a page and the links on it. It asks for HTML because the Markdown
+// that some sites offer leaves out the menus, which hold most of the links.
 func (c *bfs) fetch(ctx context.Context, pageURL string) (*Page, []string, error) {
 	reqCtx, cancel := context.WithTimeout(ctx, c.opts.Timeout)
 	defer cancel()
@@ -148,7 +150,7 @@ func (c *bfs) fetch(ctx context.Context, pageURL string) (*Page, []string, error
 		return nil, nil, err
 	}
 	req.Header.Set("User-Agent", userAgent())
-	req.Header.Set("Accept", "text/markdown, text/html;q=0.9, */*;q=0.8")
+	req.Header.Set("Accept", "text/html, */*;q=0.8")
 
 	client := &http.Client{
 		CheckRedirect: func(r *http.Request, via []*http.Request) error {
@@ -180,6 +182,9 @@ func (c *bfs) fetch(ctx context.Context, pageURL string) (*Page, []string, error
 	}
 
 	finalURL := resp.Request.URL.String()
+	if !inScope(finalURL, c.opts.Scope) {
+		return nil, nil, fmt.Errorf("fetch %s: redirected to %s, outside %s", pageURL, finalURL, c.opts.Scope)
+	}
 	doc, err := html.Parse(resp.Body)
 	if err != nil {
 		return nil, nil, err

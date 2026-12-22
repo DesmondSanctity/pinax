@@ -35,6 +35,9 @@ import (
 //     server on disk; tools require `docs` to disambiguate. The `Reload` hook
 //     is called at the start of each routing tool so newly-added manifests
 //     appear without a server restart.
+//   - AutoIndex lets search_pages index the page text of sites that don't have
+//     it yet, such as those added by an older version. textMu guards the state
+//     of that background work, keyed by manifest name.
 type Deps struct {
 	Cache *cache.PageCache
 	HTTP  *http.Client
@@ -53,11 +56,8 @@ type Deps struct {
 	// mode; left nil in legacy single-manifest mode.
 	Reload func() (map[string]*manifest.Manifest, error)
 
-	// AutoIndex lets search_pages index the page text of sites that don't have
-	// it yet, such as those added by an older version.
 	AutoIndex bool
 
-	// textMu guards the background indexing state, keyed by manifest name.
 	textMu      sync.Mutex
 	textRunning map[string]bool
 	textFailed  map[string]time.Time
@@ -581,9 +581,6 @@ func (d *Deps) fetchPage(ctx context.Context, url string) (string, error) {
 		}
 	}
 
-	// If any manifest owning this URL declares a renderer, route through it.
-	// Otherwise prefer the page's own Markdown endpoint when one was recorded.
-	// URL stays the canonical key for cache + session either way.
 	var r renderer.Renderer
 	if name := d.rendererForURL(url); name != "" {
 		var err error

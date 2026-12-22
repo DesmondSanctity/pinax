@@ -62,12 +62,15 @@ type CrawlStats struct {
 // of every strategy; zero means no cap, so site owners' own page lists are
 // taken whole unless the user asks otherwise. ExcludePaths drops every
 // discovered URL containing one of its substrings, whichever strategy found it.
+// Scope, when set, is a URL that every page must be at or below. A strategy that
+// finds no page there is passed over for the next one.
 type Options struct {
 	MaxPages     int
 	Concurrency  int
 	Delay        time.Duration
 	ExcludePaths []string
 	PageLimit    int
+	Scope        string
 	Timeout      time.Duration
 }
 

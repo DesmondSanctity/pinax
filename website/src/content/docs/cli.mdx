@@ -8,12 +8,43 @@ order: 0
 Run `pinax --help` for an interactive version of this page. Everything
 below is captured from the same help text the binary ships with.
 
+## `pinax init`
+
+Add the docs for the versions your project uses. Run it in the project's folder.
+
+```sh
+pinax init [--yes] [--dry-run] [--skip NAME ...] [--no-config]
+```
+
+| Flag          | Default | Notes                                      |
+| ------------- | ------- | ------------------------------------------ |
+| `--yes`       | off     | add the docs without asking                |
+| `--dry-run`   | off     | show what would be added, then stop        |
+| `--skip`      | none    | docs name to leave out, such as `react-18` |
+| `--no-config` | off     | don't write MCP config files               |
+
+It reads direct dependencies from `package.json`, `go.mod` and
+`pyproject.toml`. The version comes from `node_modules`, `uv.lock` or
+`poetry.lock` when it's there, and otherwise from the range you declared.
+
+Docs for another version are never added. If the catalog only has the wrong
+one, `pinax init` says so and leaves it out. Some sites have a single set of
+docs for every version, and those are marked.
+
+It then connects your agents to just these docs, so another project's version
+can't turn up in results. It writes `.mcp.json` for Claude Code,
+`.cursor/mcp.json` if the project has a `.cursor` folder, and `opencode.json`
+if that file exists. Everything else in those files is kept.
+
+You can start using the docs as soon as it says "Ready to use". Page text is
+still being read at that point, and stopping it is safe.
+
 ## `pinax add`
 
 Index a new docs site by name (from the catalog) or by URL.
 
 ```sh
-pinax add <url|catalog-name> \
+pinax add <url|catalog-name[@version]> \
   [--name NAME] \
   [--exclude PATTERN ...] \
   [--max-pages N] \
@@ -34,6 +65,10 @@ pinax add <url|catalog-name> \
 | `--no-preflight`       | off     | skip the content density gate (see [Troubleshooting](/docs/troubleshooting))                                                            |
 | `--renderer`           | `auto`  | JS renderer mode for SPA sites: `auto` escalates on preflight failure, `jina` forces it, `off` refuses (v0.5+, requires `JINA_API_KEY`) |
 | `--render-concurrency` | `8`     | worker semaphore inside the renderer; combined with a 400 RPM cap, a 500-page SPA takes ~75s                                            |
+
+Use `nextjs@14` for an older version from the catalog. When a URL has a version
+in its path, such as `https://nuxt.com/docs/3.x`, only pages of that version are
+added.
 
 After saving the manifest, `pinax add` downloads every page and indexes its
 text. If you stop it partway, run `pinax refresh <name>` within a day and it

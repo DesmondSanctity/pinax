@@ -56,9 +56,10 @@ sites:
     minProse: 300
   - url: https://docs.python.org/3/
     platform: sphinx
-    # python's sitemap.xml lists only the 8 per-version landing pages
-    # (3.10..3.16) by design — no per-page sitemap exists upstream.
-    minPages: 6
+    # python's sitemap.xml lists only the per-version landing pages, so pinax
+    # follows links within /3/ instead. maxPages keeps that quick.
+    maxPages: 60
+    minPages: 50
     minProse: 1000
   - url: https://agentfield.ai/docs/learn
     platform: docs-ai-json

@@ -30,7 +30,10 @@ const DefaultURL = "https://raw.githubusercontent.com/DesmondSanctity/pinax/main
 // EnvURL is the env var that overrides DefaultURL.
 const EnvURL = "PINAX_CATALOG_URL"
 
-// Entry is one curated docs site.
+// Entry is one curated docs site. Packages lists the packages it documents, by
+// ecosystem: "npm", "pypi" or "go". Version is the version URL describes, and
+// Versions has the addresses of other versions. Both are empty for a site with
+// one set of docs for every version.
 type Entry struct {
 	DisplayName string   `json:"displayName"`
 	URL         string   `json:"url"`
@@ -38,6 +41,10 @@ type Entry struct {
 	Platform    string   `json:"platform,omitempty"`
 	Excludes    []string `json:"excludes,omitempty"`
 	Tags        []string `json:"tags,omitempty"`
+
+	Packages map[string][]string `json:"packages,omitempty"`
+	Version  string              `json:"version,omitempty"`
+	Versions map[string]string   `json:"versions,omitempty"`
 }
 
 // Catalog is the on-disk + embedded shape.

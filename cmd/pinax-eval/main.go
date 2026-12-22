@@ -22,13 +22,13 @@ import (
 	"pinax/internal/mcp/tools"
 )
 
+// question is one entry of the questions file. Sections are the headings that
+// answer it, and are empty when the whole page does.
 type question struct {
-	Docs  string   `json:"docs"`
-	Query string   `json:"query"`
-	Want  []string `json:"want"`
-	Set   string   `json:"set"`
-	// Sections are the headings that answer the question. Empty when the whole
-	// page does.
+	Docs     string   `json:"docs"`
+	Query    string   `json:"query"`
+	Want     []string `json:"want"`
+	Set      string   `json:"set"`
 	Sections []string `json:"sections"`
 }
 
