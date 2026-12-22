@@ -6,7 +6,7 @@ planned next is in the [roadmap](ROADMAP.md).
 
 Each section below is also published as that version's GitHub release notes.
 
-## Unreleased
+## v0.7.0 (22 December 2026)
 
 Docs for the versions your project uses, with one command.
 
