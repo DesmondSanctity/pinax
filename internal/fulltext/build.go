@@ -51,7 +51,8 @@ type fetched struct {
 
 // Build downloads the text of every page in m and indexes it. Pages are saved
 // as they arrive, so a cancelled Build can be continued by calling it again.
-// Existing text stays searchable until its replacement has been read.
+// Existing text stays searchable until its replacement has been read. It returns
+// ErrBusy when the same index is already being built.
 func Build(ctx context.Context, m *manifest.Manifest, opts Options) (Stats, error) {
 	if opts.Client == nil {
 		opts.Client = &http.Client{Timeout: 30 * time.Second}
@@ -60,6 +61,12 @@ func Build(ctx context.Context, m *manifest.Manifest, opts Options) (Stats, erro
 		opts.Concurrency = defaultConcurrency
 	}
 	stats := Stats{Total: len(m.Pages)}
+
+	unlock, err := lock(m.Name)
+	if err != nil {
+		return stats, err
+	}
+	defer unlock()
 
 	db, err := openWrite(m.Name)
 	if err != nil {
