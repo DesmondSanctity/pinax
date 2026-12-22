@@ -102,7 +102,7 @@ pinax serve --http --port 8423
 # → http://localhost:8423/      (log UI, with per-docs filtering)
 # → http://localhost:8423/mcp   (Streamable HTTP MCP endpoint)
 # → http://localhost:8423/sse   (legacy SSE)
-# It has no login and other devices on your network can reach it.
+# Only your own computer can reach it, unless you change --host.
 
 # 4. Check a manifest's health (page-count drift, mean prose, etc.)
 pinax doctor stripe
@@ -234,7 +234,7 @@ pinax refresh <name> [--rebuild-index]
 pinax diff <name> [--since WHEN] [--limit N]
 pinax search <name> <query> [--limit N]
 pinax doctor <name> [--json]
-pinax serve [<name> ...] [--http] [--port N]
+pinax serve [<name> ...] [--http] [--host ADDRESS] [--port N]
 pinax cache clear [--older-than DURATION]
 pinax catalog list|refresh
 pinax config claude [--project] [--split] [--force]

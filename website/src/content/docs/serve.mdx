@@ -55,15 +55,20 @@ saved in the same log.
 
 ### Options
 
-| Flag     | Default | What it does                          |
-| -------- | ------- | ------------------------------------- |
-| `--http` | off     | switches from stdio to HTTP transport |
-| `--port` | `8080`  | TCP port for the HTTP listener        |
+| Flag     | Default     | What it does                          |
+| -------- | ----------- | ------------------------------------- |
+| `--http` | off         | switches from stdio to HTTP transport |
+| `--host` | `127.0.0.1` | address the HTTP listener uses        |
+| `--port` | `8080`      | TCP port for the HTTP listener        |
 
-**HTTP mode is open to your network.** It listens on every network interface and
-has no login, so other devices on the same network can search your docs, and read
-or clear the log. Use it on a network you trust, or block the port with a
-firewall. The default stdio mode opens no port.
+By default, only your own computer can reach HTTP mode, and it refuses requests from
+websites open in your browser.
+
+`--host 0.0.0.0` lets other computers in. There is no login, so anyone who can reach
+the port can search your docs, and read or clear the log. Only do this on a network
+you trust, or behind a reverse proxy that asks for a login.
+
+**Up to v0.9.0, HTTP mode was open to your whole network.** Upgrade if you use it.
 
 ## Unified mode
 

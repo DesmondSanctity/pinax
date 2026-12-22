@@ -7,9 +7,11 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -687,6 +689,7 @@ func buildinfoVersion() string {
 
 type serveOpts struct {
 	useHTTP *bool
+	host    *string
 	port    *int
 }
 
@@ -694,6 +697,7 @@ func newServeFlags() (*flag.FlagSet, *serveOpts) {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	o := &serveOpts{
 		useHTTP: fs.Bool("http", false, "run HTTP transport instead of stdio"),
+		host:    fs.String("host", "127.0.0.1", "HTTP address to listen on; 0.0.0.0 lets your whole network in, with no login"),
 		port:    fs.Int("port", 8080, "HTTP port"),
 	}
 	return fs, o
@@ -781,11 +785,26 @@ func cmdServe(args []string) error {
 	}
 
 	if *o.useHTTP {
-		addr := fmt.Sprintf(":%d", *o.port)
-		fmt.Fprintf(os.Stderr, "pinax serving %s on http://localhost%s (POST /mcp, log UI /)\n", labelForUI, addr)
+		addr := net.JoinHostPort(*o.host, strconv.Itoa(*o.port))
+		url, warning := serveNotice(*o.host, *o.port)
+		fmt.Fprintf(os.Stderr, "pinax serving %s on %s (POST /mcp, log UI /)\n%s", labelForUI, url, warning)
 		return mcpserver.ListenAndServeHTTP(ctx, mcpSrv, logStore, mcpserver.HTTPOptions{Addr: addr})
 	}
 	return mcpserver.ServeStdio(ctx, mcpSrv)
+}
+
+// serveNotice returns the address to open for an HTTP server on host, and a
+// warning when other computers can reach it.
+func serveNotice(host string, port int) (url, warning string) {
+	shown := host
+	ip := net.ParseIP(host)
+	if host == "" || mcpserver.IsLocal(host) || (ip != nil && ip.IsUnspecified()) {
+		shown = "localhost"
+	}
+	if !mcpserver.IsLocal(host) {
+		warning = "warning: there is no login, so anyone who can reach this address can search your docs and read or clear the log\n"
+	}
+	return "http://" + net.JoinHostPort(shown, strconv.Itoa(port)), warning
 }
 
 // loadNamed loads the named manifests that exist.

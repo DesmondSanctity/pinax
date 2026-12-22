@@ -6,6 +6,14 @@ planned next is in the [roadmap](ROADMAP.md).
 
 Each section below is also published as that version's GitHub release notes.
 
+## Unreleased
+
+A security fix for `pinax serve --http`. Upgrade if you use it.
+
+- **HTTP mode is now limited to your own computer.** Before, other devices on your network could search your docs, and read or clear the log of what your agents asked, without a login. The default mode, which Claude Code, Cursor and OpenCode use, was never affected.
+- **Websites are refused too:** a page open in your browser can no longer talk to a local Pinax server.
+- **To share it on purpose,** add `--host 0.0.0.0`. Pinax then warns that there is no login. If other computers use your server today, you need this to keep them connected.
+
 ## v0.9.0 (22 December 2026)
 
 Go projects get the docs for every package they use.

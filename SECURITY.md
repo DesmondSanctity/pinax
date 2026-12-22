@@ -40,10 +40,13 @@ Out of scope:
 - Pinax makes outbound HTTP requests to whatever URL you ask it to crawl.
   Treat `pinax add` like any other tool that performs URL fetches — do not
   hand it untrusted input on a host with privileged network access.
-- The HTTP server (`pinax serve --http`) listens on every network interface and
-  has no authentication. Anyone who can reach the port can search your docs, and
-  read or clear the tool-call log. Block the port with a firewall on networks you
-  don't trust. The default stdio mode opens no port.
+- The HTTP server (`pinax serve --http`) has no authentication. By default only
+  your own computer can reach it, and it refuses requests from websites open in
+  your browser. With `--host 0.0.0.0` or another shared address, anyone who can
+  reach the port can search your docs, and read or clear the tool-call log. Put a
+  reverse proxy with a login in front of it first.
+- Up to v0.9.0, the HTTP server listened on every network interface. Upgrade, or
+  block the port with a firewall.
 - `pinax init` sends the names and versions of Go modules to pkg.go.dev after you
   agree. Modules covered by `GOPRIVATE` or `GONOPROXY` are never sent.
 - With `JINA_API_KEY` set, the addresses of pages that need a renderer are sent to
