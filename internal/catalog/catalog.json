@@ -28,12 +28,12 @@
     },
     "anthropic": {
       "displayName": "Anthropic API",
-      "url": "https://docs.anthropic.com",
+      "url": "https://platform.claude.com/docs",
       "tags": ["ai", "llm", "api"]
     },
     "openai": {
       "displayName": "OpenAI API",
-      "url": "https://platform.openai.com/docs",
+      "url": "https://developers.openai.com/api/docs",
       "tags": ["ai", "llm", "api"]
     },
     "supabase": {
@@ -63,7 +63,7 @@
     },
     "kubernetes": {
       "displayName": "Kubernetes",
-      "url": "https://kubernetes.io/docs/home/",
+      "url": "https://kubernetes.io/docs/",
       "tags": ["devops", "containers", "orchestration"]
     },
     "vercel": {
