@@ -19,6 +19,7 @@ import (
 	"pinax/internal/catalog"
 	"pinax/internal/crawler"
 	"pinax/internal/doctor"
+	"pinax/internal/fulltext"
 	"pinax/internal/logger"
 	"pinax/internal/manifest"
 	mcpserver "pinax/internal/mcp/server"
@@ -81,7 +82,7 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, `pinax — turn any docs site into a local MCP server
 
 Usage:
-  pinax add <url|catalog-name> [--name NAME] [--exclude PATTERN ...] [--max-pages N]
+  pinax add <url|catalog-name> [--name NAME] [--exclude PATTERN ...] [--max-pages N] [--titles-only]
   pinax list
   pinax remove <name>
   pinax refresh <name> [--rebuild-index]
@@ -116,7 +117,7 @@ func printCommandHelp(w io.Writer, cmd string) {
 		fs.PrintDefaults()
 	case "refresh":
 		fs := flag.NewFlagSet("refresh", flag.ContinueOnError)
-		fs.Bool("rebuild-index", false, "only rebuild the BM25 index; skip re-crawling")
+		fs.Bool("rebuild-index", false, "only rebuild the title index; skip re-crawling")
 		fmt.Fprintln(w, "Usage: pinax refresh <name> [flags]")
 		fs.SetOutput(w)
 		fs.PrintDefaults()
@@ -161,6 +162,7 @@ type addOpts struct {
 	noPreflight       *bool
 	rendererMode      *string
 	renderConcurrency *int
+	titlesOnly        *bool
 }
 
 func newAddFlags() (*flag.FlagSet, *addOpts) {
@@ -168,10 +170,11 @@ func newAddFlags() (*flag.FlagSet, *addOpts) {
 	o := &addOpts{
 		name:              fs.String("name", "", "manifest name (defaults to derived from host)"),
 		maxPages:          fs.Int("max-pages", 0, "override default max pages"),
-		concurrency:       fs.Int("concurrency", 0, "override default crawl concurrency"),
+		concurrency:       fs.Int("concurrency", 0, "override default number of parallel requests"),
 		noPreflight:       fs.Bool("no-preflight", false, "skip the content-density check (use only if you know the site works)"),
 		rendererMode:      fs.String("renderer", "auto", "JS renderer for SPA sites: auto|jina|off"),
 		renderConcurrency: fs.Int("render-concurrency", 0, "override renderer worker count (default 8)"),
+		titlesOnly:        fs.Bool("titles-only", false, "index page titles and URLs only; don't download page text"),
 	}
 	fs.Var(&o.excludes, "exclude", "URL substring(s) to skip (repeatable)")
 	return fs, o
@@ -274,11 +277,61 @@ func cmdAdd(args []string) error {
 	m.Renderer = rendererName
 	m.Excludes = o.excludes
 	m.MaxPages = max(*o.maxPages, 0)
+	m.TitlesOnly = *o.titlesOnly
 	if err := manifest.Save(m); err != nil {
 		return err
 	}
 	p, _ := manifest.Path(*o.name)
 	fmt.Printf("saved manifest %s → %s\n", *o.name, p)
+	workers := *o.concurrency
+	if rendererName != "" {
+		workers = *o.renderConcurrency
+	}
+	return indexText(ctx, m, workers)
+}
+
+// indexText downloads and indexes the text of m's pages. The manifest is
+// already saved, so title search works even if this fails or is interrupted.
+func indexText(ctx context.Context, m *manifest.Manifest, workers int) error {
+	if m.TitlesOnly {
+		return fulltext.Delete(m.Name)
+	}
+	opts := fulltext.Options{Concurrency: workers}
+	if m.Renderer != "" {
+		r, err := buildRenderer(m.Renderer, workers)
+		if err != nil {
+			return fmt.Errorf("index page text: %w (title search still works)", err)
+		}
+		opts.Renderer = r
+		if workers <= 0 {
+			opts.Concurrency = renderer.DefaultOptions().Concurrency
+		}
+	}
+	interactive := isTerminalWriter(os.Stdout)
+	if interactive {
+		opts.Progress = func(done, total int) { fmt.Printf("\rindexing page text ... %d/%d", done, total) }
+	} else {
+		fmt.Printf("indexing text of %d pages ...\n", len(m.Pages))
+	}
+	start := time.Now()
+	stats, err := fulltext.Build(ctx, m, opts)
+	if interactive {
+		fmt.Println()
+	}
+	if errors.Is(err, context.Canceled) {
+		return fmt.Errorf("stopped after %d of %d pages — run `pinax refresh %s` to continue", stats.Resumed+stats.Read, stats.Total, m.Name)
+	}
+	if err != nil {
+		return fmt.Errorf("index page text: %w (title search still works)", err)
+	}
+	fmt.Printf("indexed text of %d pages in %s", stats.Resumed+stats.Read, time.Since(start).Truncate(time.Millisecond))
+	if stats.Resumed > 0 {
+		fmt.Printf(" (%d from the earlier run)", stats.Resumed)
+	}
+	fmt.Println()
+	if stats.Failed > 0 {
+		fmt.Printf("%d pages could not be read; they may only be found by title\n", stats.Failed)
+	}
 	return nil
 }
 
@@ -364,8 +417,12 @@ func cmdList() error {
 			fmt.Printf("%-30s  ERROR: %v\n", name, err)
 			continue
 		}
-		fmt.Printf("%-30s  %4d pages  %s  (%s)\n",
-			name, len(m.Pages), m.BaseURL, m.Source)
+		note := ""
+		if !fulltext.Exists(name) {
+			note = "  titles only"
+		}
+		fmt.Printf("%-30s  %4d pages  %s  (%s)%s\n",
+			name, len(m.Pages), m.BaseURL, m.Source, note)
 	}
 	return nil
 }
@@ -379,6 +436,9 @@ func cmdRemove(args []string) error {
 	if err := manifest.Delete(args[0]); err != nil {
 		return err
 	}
+	if err := fulltext.Delete(args[0]); err != nil {
+		return err
+	}
 	fmt.Printf("removed %s\n", args[0])
 	return nil
 }
@@ -387,7 +447,7 @@ func cmdRemove(args []string) error {
 
 func cmdRefresh(args []string) error {
 	fs := flag.NewFlagSet("refresh", flag.ContinueOnError)
-	rebuildOnly := fs.Bool("rebuild-index", false, "only rebuild the BM25 index; skip re-crawling")
+	rebuildOnly := fs.Bool("rebuild-index", false, "only rebuild the title index; skip re-crawling")
 	if err := fs.Parse(reorderArgs(fs, args)); err != nil {
 		return err
 	}
@@ -403,7 +463,7 @@ func cmdRefresh(args []string) error {
 		if err := manifest.SaveIndex(name, manifest.BuildIndex(m.Pages)); err != nil {
 			return err
 		}
-		fmt.Printf("rebuilt search index for %s (%d pages)\n", name, len(m.Pages))
+		fmt.Printf("rebuilt title index for %s (%d pages)\n", name, len(m.Pages))
 		return nil
 	}
 	fmt.Printf("re-crawling %s ...\n", m.BaseURL)
@@ -420,7 +480,7 @@ func cmdRefresh(args []string) error {
 		return err
 	}
 	fmt.Printf("refreshed %s — %d pages\n", name, len(updated.Pages))
-	return nil
+	return indexText(ctx, updated, 0)
 }
 
 // recrawl rebuilds m from the live site using the options it was added with.
@@ -434,6 +494,7 @@ func recrawl(ctx context.Context, m *manifest.Manifest) (*manifest.Manifest, err
 	updated := manifest.FromCrawlResult(m.Name, res)
 	updated.Excludes = m.Excludes
 	updated.MaxPages = m.MaxPages
+	updated.TitlesOnly = m.TitlesOnly
 	if m.Renderer != "" {
 		rep := preflight.Check(ctx, res.Pages, preflight.Options{})
 		if rep.SampledTotal == 0 || rep.ShouldRefuse {
@@ -460,6 +521,15 @@ func cmdSearch(args []string) error {
 	m, err := manifest.Load(name)
 	if err != nil {
 		return err
+	}
+
+	found, err := fulltext.Search(name, query, *limit)
+	if err != nil && !errors.Is(err, fulltext.ErrMissing) {
+		return err
+	}
+	if len(found) > 0 {
+		printTextHits(os.Stdout, found)
+		return nil
 	}
 
 	// BM25 first, fall back to the shared substring+fuzzy pipeline so the
@@ -492,11 +562,26 @@ func cmdSearch(args []string) error {
 	return nil
 }
 
+// printTextHits lists each page with its best matching section below it.
+func printTextHits(w io.Writer, hits []fulltext.Hit) {
+	for _, h := range hits {
+		link := h.URL
+		if h.Anchor != "" {
+			link += "#" + h.Anchor
+		}
+		fmt.Fprintf(w, "%7.3f  %-40s  %s\n", h.Score, truncate(h.Title, 40), link)
+		if h.Snippet != "" {
+			fmt.Fprintf(w, "         %s\n", truncate(h.Snippet, 160))
+		}
+	}
+}
+
 func truncate(s string, n int) string {
-	if len(s) <= n {
+	r := []rune(s)
+	if len(r) <= n {
 		return s
 	}
-	return s[:n-1] + "…"
+	return string(r[:n-1]) + "…"
 }
 
 // ---------- doctor ----------

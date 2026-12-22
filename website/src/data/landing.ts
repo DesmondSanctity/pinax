@@ -22,7 +22,7 @@ export const howItWorks: readonly Step[] = [
     index: '01',
     verb: 'Add',
     command: 'pinax add stripe',
-    body: 'Pick a name from the catalog or paste any docs URL. Pinax discovers structure via llms.txt or sitemap.xml, escalates to a JS renderer for SPAs, and writes a local manifest.',
+    body: 'Pick a name from the catalog or paste any docs URL. Pinax discovers structure via llms.txt or sitemap.xml, escalates to a JS renderer for SPAs, and indexes the text on your machine.',
   },
   {
     index: '02',
@@ -34,7 +34,7 @@ export const howItWorks: readonly Step[] = [
     index: '03',
     verb: 'Use',
     command: 'mcp tools/call search_pages',
-    body: 'Your client gets four focused tools: list manifests, list sections, full-text search a page, and fetch the page. No vectors, no retraining.',
+    body: 'Your client gets four focused tools: list manifests, list sections, full-text search every page, and fetch just the part you need. No vectors, no retraining.',
   },
 ];
 

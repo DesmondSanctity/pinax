@@ -8,7 +8,7 @@ order: 0
 Pinax is a single Go binary. Install it, point it at a docs site, then run
 `pinax serve`. Any MCP-compatible client - Claude Desktop, Claude Code,
 Cursor, Windsurf, Cline, GitHub Copilot - can connect over stdio. No
-daemon, no cloud, no re-indexing pipeline.
+daemon, no cloud.
 
 ## 1. Install
 
@@ -44,8 +44,9 @@ pinax add https://docs.convex.dev
 ```
 
 Pinax discovers pages via `llms.txt`, then sitemap, then a bounded BFS
-crawl, and writes an atomic JSON manifest plus a BM25 index under
-`~/.pinax/servers/<name>/`.
+crawl, saves the page list under `~/.pinax/servers/`, then downloads the
+pages to index their text. A site with a few hundred pages usually takes
+under half a minute.
 
 ## 3. List what's indexed
 

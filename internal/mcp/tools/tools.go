@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"sort"
 	"strings"
@@ -17,11 +16,12 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 	mcpsrv "github.com/mark3labs/mcp-go/server"
 
-	"pinax/internal/buildinfo"
 	"pinax/internal/cache"
 	"pinax/internal/crawler"
 	"pinax/internal/extractor"
+	"pinax/internal/fulltext"
 	"pinax/internal/manifest"
+	"pinax/internal/pagefetch"
 	"pinax/internal/renderer"
 )
 
@@ -241,26 +241,38 @@ func (d *Deps) ListSections(_ context.Context, req mcp.CallToolRequest) (*mcp.Ca
 
 // ---------- search_pages ----------
 
-// SearchHit describes one page that matched a search.
+// SearchHit describes one page that matched a search. Heading, Link and Snippet
+// point at the best matching part of the page, and are empty when the site has
+// no text index or only the title matched.
 type SearchHit struct {
 	URL     string `json:"url"`
 	Title   string `json:"title"`
 	Section string `json:"section"`
 	Docs    string `json:"docs,omitempty"`
+	Heading string `json:"heading,omitempty"`
+	Link    string `json:"link,omitempty"`
+	Snippet string `json:"snippet,omitempty"`
+
+	score float64
 }
+
+// defaultSearchLimit keeps results with snippets to a readable size.
+const defaultSearchLimit = 20
 
 // SearchPagesTool spec.
 func SearchPagesTool() mcp.Tool {
 	return mcp.NewTool("search_pages",
 		mcp.WithDescription(
-			"Fuzzy-search documentation pages by URL or title. Returns up to "+
-				"50 best matches. Use this when the user asks about a specific "+
-				"feature, API, or concept. Omit `docs` to search across every "+
-				"indexed site at once — each hit then carries a `docs` field.",
+			"Search the full text of documentation pages. Works with questions, "+
+				"error messages, and option or function names. Each hit is a page, "+
+				"with the `heading` and `snippet` of its best matching part: pass "+
+				"both `url` and `heading` to get_page to read just that part. Omit "+
+				"`docs` to search across every indexed site at once — each hit then "+
+				"carries a `docs` field.",
 		),
 		mcp.WithString("query", mcp.Required(), mcp.Description("Search text")),
 		mcp.WithString("docs", mcp.Description("Docs name from list_docs. Omit to search across all indexed sites.")),
-		mcp.WithNumber("limit", mcp.Description("Max results, default 50")),
+		mcp.WithNumber("limit", mcp.Description("Max results, default 20")),
 	)
 }
 
@@ -274,9 +286,9 @@ func (d *Deps) SearchPages(_ context.Context, req mcp.CallToolRequest) (*mcp.Cal
 	if q == "" {
 		return mcp.NewToolResultError("query must not be empty"), nil
 	}
-	limit := req.GetInt("limit", 50)
+	limit := req.GetInt("limit", defaultSearchLimit)
 	if limit <= 0 || limit > 200 {
-		limit = 50
+		limit = defaultSearchLimit
 	}
 
 	docs := docsArg(req)
@@ -292,16 +304,21 @@ func (d *Deps) SearchPages(_ context.Context, req mcp.CallToolRequest) (*mcp.Cal
 	if err != nil {
 		return mcp.NewToolResultError(err.Error()), nil
 	}
-	return jsonResult(d.searchOne(m, q, limit, false))
+	hits, _ := d.searchOne(m, q, limit, false)
+	return jsonResult(hits)
 }
 
-// searchOne runs BM25 first, then the substring/fuzzy fallback. When tag is
-// true the returned hits carry the manifest name in their Docs field.
-func (d *Deps) searchOne(m *manifest.Manifest, q string, limit int, tag bool) []SearchHit {
-	var hits []SearchHit
-	if bm := d.bm25Search(m, q, limit); len(bm) > 0 {
-		hits = bm
-	} else {
+// searchOne searches page text when m has a text index, then falls back to
+// ranking titles and URLs, and finally to substring/fuzzy matching. When tag is
+// true the returned hits carry the manifest name in their Docs field. byText
+// reports whether the hits came from the text index.
+func (d *Deps) searchOne(m *manifest.Manifest, q string, limit int, tag bool) (hits []SearchHit, byText bool) {
+	hits = textSearch(m, q, limit)
+	byText = len(hits) > 0
+	if !byText {
+		hits = d.bm25Search(m, q, limit)
+	}
+	if len(hits) == 0 {
 		for _, h := range manifest.FallbackSearch(m.Pages, q, limit) {
 			if h.DocID < 0 || h.DocID >= len(m.Pages) {
 				continue
@@ -315,33 +332,55 @@ func (d *Deps) searchOne(m *manifest.Manifest, q string, limit int, tag bool) []
 			hits[i].Docs = m.Name
 		}
 	}
+	return hits, byText
+}
+
+// textSearch returns nil when m has no text index, or it can't be read, so the
+// caller can fall back to searching titles.
+func textSearch(m *manifest.Manifest, q string, limit int) []SearchHit {
+	found, err := fulltext.Search(m.Name, q, limit)
+	if err != nil {
+		return nil
+	}
+	hits := make([]SearchHit, 0, len(found))
+	for _, h := range found {
+		hit := SearchHit{URL: h.URL, Title: h.Title, Section: h.Category, Heading: h.Heading, Snippet: h.Snippet, score: h.Score}
+		if h.Anchor != "" {
+			hit.Link = h.URL + "#" + h.Anchor
+		}
+		hits = append(hits, hit)
+	}
 	return hits
 }
 
-// searchAcross runs searchOne against every manifest, takes the top hits
-// from each, then interleaves them so the caller sees a balanced cross-doc
-// result set. Per-manifest BM25 scores are not directly comparable, so we
-// round-robin instead of sorting globally.
+// searchAcross runs searchOne against every manifest. Text hits are merged by
+// score. Other rankers' scores are not comparable between sites, so each of
+// those sites is interleaved with the merged list instead.
 func (d *Deps) searchAcross(all map[string]*manifest.Manifest, q string, limit int) []SearchHit {
-	names := sortedNames(all)
-	perDoc := limit
-	if perDoc < 5 {
-		perDoc = 5
+	perDoc := max(limit, 5)
+	var merged []SearchHit
+	var others [][]SearchHit
+	for _, n := range sortedNames(all) {
+		hits, byText := d.searchOne(all[n], q, perDoc, true)
+		if byText {
+			merged = append(merged, hits...)
+		} else {
+			others = append(others, hits)
+		}
 	}
-	buckets := make([][]SearchHit, 0, len(names))
-	for _, n := range names {
-		buckets = append(buckets, d.searchOne(all[n], q, perDoc, true))
-	}
+	sort.SliceStable(merged, func(i, j int) bool { return merged[i].score > merged[j].score })
+	return interleave(append([][]SearchHit{merged}, others...), limit)
+}
+
+// interleave takes one hit from each bucket in turn until limit is reached.
+func interleave(buckets [][]SearchHit, limit int) []SearchHit {
 	out := make([]SearchHit, 0, limit)
 	for i := 0; len(out) < limit; i++ {
 		progressed := false
 		for _, b := range buckets {
-			if i < len(b) {
+			if i < len(b) && len(out) < limit {
 				out = append(out, b[i])
 				progressed = true
-				if len(out) >= limit {
-					break
-				}
 			}
 		}
 		if !progressed {
@@ -458,9 +497,11 @@ func GetPageTool() mcp.Tool {
 			"Fetch and extract the readable content of one documentation page. "+
 				"Stripped of nav/headers/footers/scripts and returned as Markdown. "+
 				"Cached for 24h. Pass the URL exactly as returned by search_pages "+
-				"or list_sections.",
+				"or list_sections. Pass `heading` to return only that part of a "+
+				"long page.",
 		),
 		mcp.WithString("url", mcp.Required(), mcp.Description("Page URL")),
+		mcp.WithString("heading", mcp.Description("Return only the content under this heading, as given by search_pages. Omit for the whole page.")),
 	)
 }
 
@@ -476,7 +517,15 @@ func (d *Deps) GetPage(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallT
 	if err != nil {
 		return jsonError(err.Error(), url, suggestionFor(err)), nil
 	}
-	return mcp.NewToolResultText(content), nil
+	heading := strings.TrimSpace(req.GetString("heading", ""))
+	if heading == "" {
+		return mcp.NewToolResultText(content), nil
+	}
+	part, ok := extractor.FindSection(content, heading)
+	if !ok {
+		return mcp.NewToolResultText(fmt.Sprintf("(No heading %q on this page now. Returning the whole page.)\n\n%s", heading, content)), nil
+	}
+	return mcp.NewToolResultText("Source: " + url + "\n\n" + part), nil
 }
 
 func (d *Deps) fetchPage(ctx context.Context, url string) (string, error) {
@@ -495,61 +544,18 @@ func (d *Deps) fetchPage(ctx context.Context, url string) (string, error) {
 	}
 
 	// If any manifest owning this URL declares a renderer, route through it.
-	// The renderer returns Markdown directly, so we skip the HTML/MD sniff.
+	// Otherwise prefer the page's own Markdown endpoint when one was recorded.
+	// URL stays the canonical key for cache + session either way.
+	var r renderer.Renderer
 	if name := d.rendererForURL(url); name != "" {
-		r, err := d.resolveRenderer(name)
-		if err != nil {
-			return "", &fetchError{Code: "RENDERER_UNAVAILABLE", Err: err}
+		var err error
+		if r, err = d.resolveRenderer(name); err != nil {
+			return "", &pagefetch.Error{Code: "RENDERER_UNAVAILABLE", Err: err}
 		}
-		md, err := r.Fetch(ctx, url)
-		if err != nil {
-			return "", &fetchError{Code: "RENDERER_FAILED", Err: err}
-		}
-		out := extractor.FromMarkdown(url, md)
-		d.storeSession(url, out)
-		if d.Cache != nil {
-			_ = d.Cache.Set(url, out)
-		}
-		return out, nil
 	}
-
-	// If any manifest knows this URL and recorded a per-page content URL
-	// (sibling Markdown endpoint from docs-ai.json or llms.txt), fetch that
-	// instead. URL stays the canonical key for cache + session.
-	fetchURL := d.contentURLFor(url)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fetchURL, nil)
+	out, err := pagefetch.Get(ctx, d.HTTP, r, crawler.Page{URL: url, ContentURL: d.contentURLFor(url)})
 	if err != nil {
 		return "", err
-	}
-	req.Header.Set("Accept", "text/markdown, text/html;q=0.9, */*;q=0.8")
-	req.Header.Set("User-Agent", buildinfo.UserAgent())
-
-	resp, err := d.HTTP.Do(req)
-	if err != nil {
-		return "", &fetchError{Code: "FETCH_FAILED", Err: err}
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode >= 400 {
-		return "", &fetchError{Code: fmt.Sprintf("HTTP_%d", resp.StatusCode), Err: fmt.Errorf("http status %d", resp.StatusCode)}
-	}
-
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 8*1024*1024))
-	if err != nil {
-		return "", err
-	}
-
-	contentType := strings.ToLower(resp.Header.Get("Content-Type"))
-	var out string
-	switch {
-	case strings.Contains(contentType, "text/markdown"), strings.HasSuffix(strings.ToLower(fetchURL), ".md"):
-		out = extractor.FromMarkdown(url, string(body))
-	default:
-		out, err = extractor.FromHTML(url, string(body))
-		if err != nil {
-			return "", err
-		}
 	}
 
 	d.storeSession(url, out)
@@ -624,16 +630,9 @@ func (d *Deps) storeSession(url, content string) {
 	d.sessionMu.Unlock()
 }
 
-type fetchError struct {
-	Code string
-	Err  error
-}
-
-func (e *fetchError) Error() string { return e.Code + ": " + e.Err.Error() }
-
 func suggestionFor(err error) string {
-	var fe *fetchError
-	if errAs(err, &fe) {
+	var fe *pagefetch.Error
+	if errors.As(err, &fe) {
 		switch {
 		case strings.HasPrefix(fe.Code, "HTTP_404"):
 			return "Page may have moved. Try search_pages with related keywords."
@@ -648,21 +647,6 @@ func suggestionFor(err error) string {
 		}
 	}
 	return ""
-}
-
-// Tiny errors.As wrapper to avoid importing errors throughout the file.
-func errAs(err error, target any) bool {
-	type aser interface{ As(any) bool }
-	if a, ok := err.(aser); ok {
-		return a.As(target)
-	}
-	if fe, ok := err.(*fetchError); ok {
-		if t, ok := target.(**fetchError); ok {
-			*t = fe
-			return true
-		}
-	}
-	return false
 }
 
 // ---------- Register ----------

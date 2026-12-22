@@ -1,6 +1,7 @@
 package manifest_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -191,5 +192,28 @@ func TestIndex_StopwordsDoNotDominate(t *testing.T) {
 	hits := idx.Search("user", 5)
 	if len(hits) == 0 || !strings.Contains(pages[hits[0].DocID].Title, "User") {
 		t.Errorf("expected User result first: %v", hits)
+	}
+}
+
+// A word on every page says nothing about which page is relevant, so it must
+// add almost nothing to the score. A misplaced bracket once gave it about a
+// quarter of a rare word's weight.
+func TestIndexSearch_CommonWordsCarryLittleWeight(t *testing.T) {
+	var pages []crawler.Page
+	for i := range 100 {
+		pages = append(pages, crawler.Page{URL: fmt.Sprintf("https://e.com/p%d", i), Title: "guide"})
+	}
+	pages[7].Title = "guide webhooks"
+	idx := manifest.BuildIndex(pages)
+
+	common, rare := idx.Search("guide", 1), idx.Search("webhooks", 1)
+	if len(common) != 1 || len(rare) != 1 {
+		t.Fatalf("common = %+v, rare = %+v", common, rare)
+	}
+	if rare[0].DocID != 7 {
+		t.Errorf("rare word found doc %d, want 7", rare[0].DocID)
+	}
+	if ratio := common[0].Score / rare[0].Score; ratio <= 0 || ratio > 0.02 {
+		t.Errorf("common word scored %.3f of a rare word, want above 0 and at most 0.02", ratio)
 	}
 }

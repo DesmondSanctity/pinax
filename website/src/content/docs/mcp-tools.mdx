@@ -61,8 +61,8 @@ Cheap call - sections are derived from the manifest in memory.
 }
 ```
 
-BM25 ranked over URL paths, titles, and section names, with a substring +
-fuzzy fallback so typos still surface results. Returns:
+Searches the full text of every page. Questions, error messages and option
+names all work. Each hit is a page, with its best matching heading:
 
 ```jsonc
 [
@@ -70,13 +70,21 @@ fuzzy fallback so typos still surface results. Returns:
     "url": "https://docs.stripe.com/api/payment_intents/confirm",
     "title": "Confirm a PaymentIntent",
     "section": "/api/payment_intents",
-    "score": 0.84,
+    "heading": "Parameters",
+    "link": "https://docs.stripe.com/api/payment_intents/confirm#parameters",
+    "snippet": "…the payment method to attach when you confirm…",
   },
 ]
 ```
 
-Omit `docs` to search every loaded manifest in one shot. Results are
-interleaved by score, not grouped per docs site.
+`limit` defaults to 20. The `link` fragment is worked out from the heading,
+so on a few sites it opens the top of the page instead.
+
+Omit `docs` to search every loaded manifest in one shot. Results are ranked
+together, not grouped per docs site.
+
+Sites added before v0.6 or with `--titles-only` are searched by title and
+URL, and their hits have no `heading`, `link` or `snippet`.
 
 ## `get_section_pages`
 
@@ -100,6 +108,7 @@ the model wants to walk a topic exhaustively.
   "name": "get_page",
   "arguments": {
     "url": "https://docs.stripe.com/api/payment_intents/confirm",
+    "heading": "Parameters",
   },
 }
 ```
@@ -108,8 +117,12 @@ Live-fetches the URL with `Accept: text/markdown` first, falls back to
 HTML extraction, and returns clean Markdown. The page cache is consulted
 first - entries older than the TTL trigger a refetch.
 
+`heading` is optional. With it, only that section and its subsections are
+returned. If the heading is no longer on the page, you get the whole page
+with a note saying so.
+
 `get_page` is the only tool that hits the network at call time. The
-others read from the in-memory manifest.
+others read from local data.
 
 ## Error contract
 

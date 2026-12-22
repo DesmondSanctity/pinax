@@ -14,11 +14,11 @@ environment variables for the few things that need to vary per machine.
 ~/.pinax/
 ├── catalog.json          # cached catalog (after `pinax catalog refresh`)
 ├── cache.db              # SQLite page cache (WAL mode)
-├── logs.db               # SQLite tool-call log used by the HTTP log UI
+├── calls.db              # SQLite tool-call log used by the HTTP log UI
 └── servers/
-    └── <name>/
-        ├── manifest.json # atomic write: sections, page list, tags
-        └── index.bin     # BM25 index for search_pages
+    ├── <name>.json       # manifest: page list and the options it was added with
+    ├── <name>.text.db    # full-text index of page sections
+    └── <name>.bm25       # title index, used when there is no text index
 ```
 
 - Manifests are written atomically - a half-completed `pinax add` never
@@ -115,8 +115,13 @@ When `pinax add <url>` is too aggressive or too thin for your docs site:
 ```sh
 pinax add <url> --max-pages 800            # index at most 800 pages
 pinax add <url> --exclude '/blog/' --exclude '/legal/'   # skip matching URLs
+pinax add <url> --titles-only              # don't download page text
 pinax add <url> --no-preflight             # bypass the density gate
 ```
+
+`pinax add` downloads every page to index its text, five at a time. Change
+that with `--concurrency`. With `--titles-only`, search covers only titles
+and URLs.
 
 `pinax refresh` reuses `--max-pages` and `--exclude` from v0.5.1 on. Re-add
 older manifests once to record them.

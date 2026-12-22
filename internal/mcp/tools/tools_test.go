@@ -13,6 +13,7 @@ import (
 
 	"pinax/internal/cache"
 	"pinax/internal/crawler"
+	"pinax/internal/fulltext"
 	"pinax/internal/manifest"
 	"pinax/internal/mcp/tools"
 	"pinax/internal/renderer"
@@ -507,5 +508,65 @@ func TestSearchPages_FallsBackToFuzzyWhenIndexMissing(t *testing.T) {
 	}
 	if len(hits) == 0 {
 		t.Error("expected fuzzy fallback to match 'logn' against 'Login API'")
+	}
+}
+
+// ---- page text ----
+
+// textDocs indexes one-page sites, named by key, whose page has the given
+// Markdown, and returns deps serving them.
+func textDocs(t *testing.T, docs map[string]string) *tools.Deps {
+	t.Helper()
+	t.Setenv("HOME", t.TempDir())
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/markdown")
+		_, _ = w.Write([]byte(docs[strings.Trim(r.URL.Path, "/")]))
+	}))
+	t.Cleanup(srv.Close)
+	ms := map[string]*manifest.Manifest{}
+	for name := range docs {
+		m := &manifest.Manifest{Name: name, BaseURL: srv.URL, Pages: []crawler.Page{{URL: srv.URL + "/" + name, Title: "Home"}}}
+		if _, err := fulltext.Build(context.Background(), m, fulltext.Options{}); err != nil {
+			t.Fatal(err)
+		}
+		ms[name] = m
+	}
+	return tools.New(ms, nil)
+}
+
+func searchHits(t *testing.T, d *tools.Deps, args map[string]any) []tools.SearchHit {
+	t.Helper()
+	var hits []tools.SearchHit
+	if err := json.Unmarshal([]byte(toolText(t, callTool(t, d.SearchPages, "search_pages", args))), &hits); err != nil {
+		t.Fatal(err)
+	}
+	return hits
+}
+
+func TestPageText_SearchThenReadOneSection(t *testing.T) {
+	d := textDocs(t, map[string]string{"one": "# Home\n\nhello\n\n## Retry policy\n\nBacks off after a timeout.\n\n## Other\n\nunrelated\n"})
+	hits := searchHits(t, d, map[string]any{"query": "what happens after a timeout"})
+	if len(hits) != 1 || hits[0].Heading != "Retry policy" || hits[0].Link != hits[0].URL+"#retry-policy" {
+		t.Fatalf("hits = %+v", hits)
+	}
+
+	part := toolText(t, callTool(t, d.GetPage, "get_page", map[string]any{"url": hits[0].URL, "heading": hits[0].Heading}))
+	if !strings.Contains(part, "Backs off") || strings.Contains(part, "unrelated") || !strings.Contains(part, hits[0].URL) {
+		t.Errorf("section = %q", part)
+	}
+	whole := toolText(t, callTool(t, d.GetPage, "get_page", map[string]any{"url": hits[0].URL, "heading": "Nope"}))
+	if !strings.Contains(whole, "unrelated") || !strings.Contains(whole, `No heading "Nope"`) {
+		t.Errorf("unknown heading should return the whole page with a note: %q", whole)
+	}
+}
+
+func TestPageText_CrossDocSearchRanksBestSiteFirst(t *testing.T) {
+	d := textDocs(t, map[string]string{
+		"aaa": "# Home\n\nA webhook is mentioned once among many other words about unrelated things.\n",
+		"zzz": "# Home\n\n## Webhook signature\n\nVerify the webhook signature header.\n",
+	})
+	hits := searchHits(t, d, map[string]any{"query": "verify webhook signature"})
+	if len(hits) != 2 || hits[0].Docs != "zzz" {
+		t.Fatalf("hits = %+v", hits)
 	}
 }

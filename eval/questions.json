@@ -1,0 +1,413 @@
+[
+  {
+    "docs": "nextjs",
+    "query": "read and delete cookies on the incoming request in proxy",
+    "want": [
+      "https://nextjs.org/docs/app/api-reference/functions/next-request",
+      "https://nextjs.org/docs/app/api-reference/functions/cookies",
+      "https://nextjs.org/docs/app/api-reference/file-conventions/proxy"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "nextjs",
+    "query": "are identical requests in several server components sent only once",
+    "want": [
+      "https://nextjs.org/docs/app/api-reference/functions/fetch"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "nextjs",
+    "query": "compile client dynamic imports only when the browser requests them",
+    "want": [
+      "https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackLazyDynamicImports"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "nextjs",
+    "query": "layout that remounts and resets state on every navigation",
+    "want": [
+      "https://nextjs.org/docs/app/api-reference/file-conventions/template"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "nextjs",
+    "query": "custom 404 page for unmatched urls across the whole app",
+    "want": [
+      "https://nextjs.org/docs/app/api-reference/file-conventions/not-found",
+      "https://nextjs.org/docs/app/api-reference/functions/not-found"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "nextjs",
+    "query": "replace webpack DefinePlugin and loaders when moving to turbopack",
+    "want": [
+      "https://nextjs.org/docs/app/guides/migrating/turbopack"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "nextjs",
+    "query": "dev server is slow with docker on mac",
+    "want": [
+      "https://nextjs.org/docs/app/guides/local-development"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "nextjs",
+    "query": "notFound inside try catch gets swallowed",
+    "want": [
+      "https://nextjs.org/docs/app/api-reference/functions/unstable_rethrow"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "nextjs",
+    "query": "NEXT_ADAPTER_PATH",
+    "want": [
+      "https://nextjs.org/docs/app/api-reference/config/next-config-js/adapterPath"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "nextjs",
+    "query": "put styles in the html head instead of link tags to avoid render blocking",
+    "want": [
+      "https://nextjs.org/docs/app/api-reference/config/next-config-js/inlineCss"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "nextjs",
+    "query": "which argument types can be serialized in a cached function",
+    "want": [
+      "https://nextjs.org/docs/app/api-reference/directives/use-cache"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "react",
+    "query": "why does state still show the old value after calling the setter",
+    "want": [
+      "https://react.dev/learn/state-as-a-snapshot"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "react",
+    "query": "update the DOM synchronously before the print dialog opens",
+    "want": [
+      "https://react.dev/reference/react-dom/flushSync"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "react",
+    "query": "difference between default and named exports",
+    "want": [
+      "https://react.dev/learn/importing-and-exporting-components"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "react",
+    "query": "compiler skipped my component because useMemo dependencies are incomplete",
+    "want": [
+      "https://react.dev/reference/eslint-plugin-react-hooks/lints/preserve-manual-memoization"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "react",
+    "query": "initializer function so initial state is not recreated on each render",
+    "want": [
+      "https://react.dev/reference/react/useReducer",
+      "https://react.dev/reference/react/useState"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "react",
+    "query": "start downloading a font before it is needed",
+    "want": [
+      "https://react.dev/reference/react-dom/preload"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "react",
+    "query": "calculateWinner",
+    "want": [
+      "https://react.dev/learn/tutorial-tic-tac-toe"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "react",
+    "query": "stop a click from bubbling to the parent handler",
+    "want": [
+      "https://react.dev/learn/responding-to-events"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "react",
+    "query": "make the build fail when the compiler hits an error",
+    "want": [
+      "https://react.dev/reference/react-compiler/panicThreshold"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "react",
+    "query": "inject style tags from a css-in-js library",
+    "want": [
+      "https://react.dev/reference/react/useInsertionEffect"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "resend",
+    "query": "run the mcp server over http instead of stdio",
+    "want": [
+      "https://resend.com/docs/mcp-server"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "resend",
+    "query": "event fired when a new draft is saved in an inbox",
+    "want": [
+      "https://resend.com/docs/webhooks/inboxes/draft-created"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "resend",
+    "query": "send email from a python fastapi app",
+    "want": [
+      "https://resend.com/docs/send-with-fastapi"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "resend",
+    "query": "squarespace dns records for my domain",
+    "want": [
+      "https://resend.com/docs/guides/dns/squarespace"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "resend",
+    "query": "rotate an api key without downtime",
+    "want": [
+      "https://resend.com/docs/knowledge-base/how-to-handle-api-keys"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "resend",
+    "query": "can I email a purchased list",
+    "want": [
+      "https://resend.com/docs/knowledge-base/does-resend-approve-use-cases"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "resend",
+    "query": "notify me when a thread is moved to spam or archive",
+    "want": [
+      "https://resend.com/docs/webhooks/inboxes/thread-folder-updated"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "resend",
+    "query": "supabase magic links landing in spam",
+    "want": [
+      "https://resend.com/docs/knowledge-base/how-do-i-maximize-deliverability-for-supabase-auth-emails"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "resend",
+    "query": "which links in a broadcast got the most clicks",
+    "want": [
+      "https://resend.com/docs/api-reference/broadcasts/list-broadcast-clicked-links"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "resend",
+    "query": "wait for human approval in an n8n workflow",
+    "want": [
+      "https://resend.com/docs/knowledge-base/n8n-integration"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "modal",
+    "query": "run docker inside a sandbox",
+    "want": [
+      "https://modal.com/docs/guide/runtime-and-platform",
+      "https://modal.com/docs/guide/docker-in-sandboxes"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "modal",
+    "query": "let an agent control a linux desktop and see the screen",
+    "want": [
+      "https://modal.com/docs/examples/computer_use_linux_desktop"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "modal",
+    "query": "mount an r2 bucket as a filesystem",
+    "want": [
+      "https://modal.com/docs/guide/cloud-bucket-mounts"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "modal",
+    "query": "run a function over many inputs in parallel for the first time",
+    "want": [
+      "https://modal.com/docs/examples/hello_world",
+      "https://modal.com/docs/guide/scale"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "modal",
+    "query": "stream logs from a running endpoint in the terminal",
+    "want": [
+      "https://modal.com/docs/cli/latest/endpoint"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "modal",
+    "query": "target_inputs max_inputs",
+    "want": [
+      "https://modal.com/docs/sdk/py/latest/concurrent",
+      "https://modal.com/docs/guide/concurrent-inputs"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "modal",
+    "query": "set up okta single sign on",
+    "want": [
+      "https://modal.com/docs/guide/saml-sso",
+      "https://modal.com/docs/guide/okta-sso"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "modal",
+    "query": "query parquet files on s3 with duckdb",
+    "want": [
+      "https://modal.com/docs/examples/s3_bucket_mount"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "modal",
+    "query": "limit how much my workspace can spend per month",
+    "want": [
+      "https://modal.com/docs/guide/billing",
+      "https://modal.com/docs/guide/budgets"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "modal",
+    "query": "speculative decoding for faster token generation",
+    "want": [
+      "https://modal.com/docs/examples/sglang_low_latency"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "mono",
+    "query": "share a payment between several bank accounts",
+    "want": [
+      "https://docs.mono.co/docs/payments/split-payments"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "mono",
+    "query": "ruby client",
+    "want": [
+      "https://docs.mono.co/docs/libraries"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "mono",
+    "query": "get the balance and type of a connected bank account",
+    "want": [
+      "https://docs.mono.co/docs/financial-data/account-information"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "mono",
+    "query": "send a customer a link to reconnect their bank",
+    "want": [
+      "https://docs.mono.co/docs/financial-data/reauth-link"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "mono",
+    "query": "add merchant and location details to transactions",
+    "want": [
+      "https://docs.mono.co/docs/financial-data/enrichment/overview",
+      "https://docs.mono.co/docs/financial-data/enrichment/transaction-metadata"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "mono",
+    "query": "webhook when a customer disconnects their account",
+    "want": [
+      "https://docs.mono.co/docs/financial-data/unlink"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "mono",
+    "query": "test the partners api without real bank data",
+    "want": [
+      "https://docs.mono.co/docs/financial-data/partners-api-guide/sandbox-guide"
+    ],
+    "set": "holdout"
+  },
+  {
+    "docs": "mono",
+    "query": "verify a passport number and date of birth",
+    "want": [
+      "https://docs.mono.co/docs/lookup/intl-passport"
+    ],
+    "set": "tune"
+  },
+  {
+    "docs": "mono",
+    "query": "collect a single payment from a customer",
+    "want": [
+      "https://docs.mono.co/docs/payments/onetime/overview",
+      "https://docs.mono.co/docs/payments/onetime/integration-guide"
+    ],
+    "set": "holdout"
+  }
+]

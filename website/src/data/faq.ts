@@ -10,7 +10,7 @@ export const faq: readonly FaqItem[] = [
   },
   {
     q: 'Why MCP and not just RAG or a vector database?',
-    a: 'Docs already have structure (headings, sitemaps, llms.txt). Pinax keeps that structure intact and serves pages live, so answers come from the version of the docs that exists today, not a stale embedding from last month. No embeddings, no re-indexing, no drift.',
+    a: 'Docs already have structure (headings, sitemaps, llms.txt). Pinax keeps that structure intact and searches it locally, then fetches the page live, so your agent reads the docs as they are today. No embeddings and no cloud. Run pinax refresh to pick up new pages.',
   },
   {
     q: 'Does Pinax send anything off my machine?',
@@ -34,6 +34,6 @@ export const faq: readonly FaqItem[] = [
   },
   {
     q: 'How is it different from gitingest, repomix, or just downloading llms.txt?',
-    a: 'Those tools concatenate or summarise content into one large blob. Pinax exposes structured tools like list_sections, search_pages, and get_page, so the agent fetches only the page it needs, when it needs it. No prompt-bloat, no out-of-date copies.',
+    a: 'Those tools concatenate or summarise content into one large blob. Pinax exposes structured tools like list_sections, search_pages, and get_page, so the agent fetches only the page or section it needs, when it needs it. No prompt-bloat, no out-of-date copies.',
   },
 ];

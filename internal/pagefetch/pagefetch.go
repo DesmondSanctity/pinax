@@ -1,0 +1,91 @@
+// Package pagefetch downloads one documentation page and returns its readable
+// content as Markdown. `pinax add` uses it to index page text and the get_page
+// tool uses it to read pages live, so both see the same content.
+package pagefetch
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"pinax/internal/buildinfo"
+	"pinax/internal/crawler"
+	"pinax/internal/extractor"
+	"pinax/internal/renderer"
+)
+
+// maxBody caps how much of one page is read.
+const maxBody = 8 * 1024 * 1024
+
+// Error is a failed fetch with a stable code such as HTTP_404 or FETCH_FAILED.
+// RetryAfter is set when the server asked for a pause.
+type Error struct {
+	Code       string
+	Err        error
+	RetryAfter time.Duration
+}
+
+func (e *Error) Error() string { return e.Code + ": " + e.Err.Error() }
+
+// Unwrap exposes the underlying error to errors.Is and errors.As.
+func (e *Error) Unwrap() error { return e.Err }
+
+// Get returns the Markdown content of p. A non-nil renderer r takes over the
+// fetch; otherwise the page's own Markdown endpoint is preferred when known.
+func Get(ctx context.Context, client *http.Client, r renderer.Renderer, p crawler.Page) (string, error) {
+	if r != nil {
+		md, err := r.Fetch(ctx, p.URL)
+		if err != nil {
+			return "", &Error{Code: "RENDERER_FAILED", Err: err}
+		}
+		return extractor.FromMarkdown(p.URL, md), nil
+	}
+
+	fetchURL := p.URL
+	if p.ContentURL != "" {
+		fetchURL = p.ContentURL
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fetchURL, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Accept", "text/markdown, text/html;q=0.9, */*;q=0.8")
+	req.Header.Set("User-Agent", buildinfo.UserAgent())
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", &Error{Code: "FETCH_FAILED", Err: err}
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode >= 400 {
+		return "", &Error{
+			Code:       fmt.Sprintf("HTTP_%d", resp.StatusCode),
+			Err:        fmt.Errorf("http status %d", resp.StatusCode),
+			RetryAfter: retryAfter(resp.Header.Get("Retry-After")),
+		}
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	if err != nil {
+		return "", &Error{Code: "FETCH_FAILED", Err: err}
+	}
+
+	contentType := strings.ToLower(resp.Header.Get("Content-Type"))
+	if strings.Contains(contentType, "text/markdown") || strings.HasSuffix(strings.ToLower(fetchURL), ".md") {
+		return extractor.FromMarkdown(p.URL, string(body)), nil
+	}
+	return extractor.FromHTML(p.URL, string(body))
+}
+
+// retryAfter parses the seconds form of a Retry-After header.
+func retryAfter(v string) time.Duration {
+	n, err := strconv.Atoi(strings.TrimSpace(v))
+	if err != nil || n < 0 {
+		return 0
+	}
+	return time.Duration(n) * time.Second
+}

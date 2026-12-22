@@ -19,11 +19,11 @@
 </p>
 
 Pinax is a small Go CLI that crawls a public documentation site, indexes its
-structure, and exposes it to any [Model Context Protocol](https://modelcontextprotocol.io)
+text, and exposes it to any [Model Context Protocol](https://modelcontextprotocol.io)
 client (Claude Desktop, Cursor, Windsurf, Copilot, custom agents) as four
-focused tools. Pages are fetched live on demand, so what your agent sees is
-always what the docs site is serving today — no stale embeddings, no
-re-indexing pipeline to run.
+focused tools. **Search locally, read live:** searches run against a text index
+on your machine, and the page your agent then reads is fetched from the docs
+site. No embeddings and no cloud. Run `pinax refresh` to update the index.
 
 ## Why
 
@@ -32,6 +32,7 @@ cutoff. Pinax gives the agent a live window into the docs the developer is
 actually targeting today.
 
 - Zero infrastructure — single static binary, no daemons, no cloud account
+- Full-text search that returns the matching section, not just the page
 - Live fetch with content-negotiated `Accept: text/markdown` and an in-memory
   session cache plus a persistent SQLite page cache
 - Discovers pages via `llms.txt`, then sitemap, then a bounded BFS crawl
@@ -198,7 +199,7 @@ claude mcp add convex-docs -- pinax serve convex-docs
 ## Commands
 
 ```
-pinax add <url|catalog-name> [--name NAME] [--exclude PATTERN ...] [--max-pages N] [--no-preflight]
+pinax add <url|catalog-name> [--name NAME] [--exclude PATTERN ...] [--max-pages N] [--titles-only] [--no-preflight]
 pinax list
 pinax remove <name>
 pinax refresh <name> [--rebuild-index]
@@ -219,9 +220,9 @@ single manifest when the unified server is hosting more than one.
 | ------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | `list_docs`         | Names, base URLs and page counts of every loaded manifest                                    | none                                               |
 | `list_sections`     | URL paths grouped by top-level section, with page counts                                     | `docs?: string`                                    |
-| `search_pages`      | BM25 ranked search over URL paths, titles and section names, with substring + fuzzy fallback | `query: string`, `limit?: number`, `docs?: string` |
+| `search_pages`      | Full-text search; each hit has the best matching heading, a link to it and a snippet         | `query: string`, `limit?: number`, `docs?: string` |
 | `get_section_pages` | All pages under a section prefix                                                             | `section: string`, `docs?: string`                 |
-| `get_page`          | Live-fetch a page; returns clean extracted Markdown                                          | `url: string`                                      |
+| `get_page`          | Live-fetch a page, or one section of it; returns clean extracted Markdown                    | `url: string`, `heading?: string`                  |
 
 ## Project layout
 
@@ -230,7 +231,9 @@ cmd/pinax/        CLI entry point and argument parser
 internal/buildinfo/ Version/User-Agent shared across CLI and MCP server
 internal/crawler/   Discovery: llms.txt probe, sitemap parser, BFS, platform detection
 internal/extractor/ HTML/Markdown → clean Markdown
-internal/manifest/  Atomic JSON manifests + BM25 indexes in ~/.pinax/servers/
+internal/manifest/  Atomic JSON manifests + title indexes in ~/.pinax/servers/
+internal/pagefetch/ Fetches one page as Markdown, for indexing and get_page
+internal/fulltext/  SQLite full-text index of page sections
 internal/cache/     SQLite page cache (WAL, TTL applied at read time)
 internal/logger/    SQLite tool-call log store and the HTML log viewer
 internal/mcp/       Unified MCP server, transport (stdio + Streamable HTTP + SSE), tools, middleware
@@ -250,13 +253,17 @@ make fmt             # gofmt -s -w .
 make test-integration # build-tag-gated network tests
 ```
 
+To measure a change to search, see [eval/README.md](eval/README.md).
+
 ## Limitations
 
 - JS-rendered sites without a usable `llms.txt`/sitemap need the renderer
   (see below). Pinax auto-detects and escalates; with `JINA_API_KEY` set,
   they work transparently.
-- `search_pages` is a token-AND substring match with a fuzzy fallback for
-  typos.
+- Search matches words, not meaning, so a question phrased very differently
+  from the docs can miss.
+- Sites added before v0.6 are searched by title until you run
+  `pinax refresh <name>`.
 - No scheduled re-crawl — use `pinax refresh <name>`, and `pinax doctor`
   to detect drift.
 - No authentication for private docs.
