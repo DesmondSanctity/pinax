@@ -1,9 +1,93 @@
 # Changelog
 
-Release notes for Pinax are auto-generated from commit history and published
-on the GitHub Releases page:
+What changed in each version of Pinax, newest first. Downloads are on the
+[releases page](https://github.com/desmondsanctity/pinax/releases), and what's
+planned next is in the [roadmap](ROADMAP.md).
 
-**https://github.com/desmondsanctity/pinax/releases**
+Each section below is also published as that version's GitHub release notes.
 
-For the diff between any two versions, use the compare view, e.g.
-`https://github.com/desmondsanctity/pinax/compare/v0.1.0...v0.2.0`.
+## v0.5.1 (22 December 2026)
+
+Next.js docs that looked empty now work without an API key.
+
+- **Streamed pages:** Pinax now reads text that Next.js streams into the page. Sites such as `docs.mono.co` index directly, with no Jina key.
+- **`pinax refresh` re-checks the renderer:** it stops using Jina once a site's pages can be read directly.
+- **`--exclude` and `--max-pages` work everywhere:** `--exclude` previously had no effect, and `--max-pages` only applied to link-by-link crawls. `refresh` and `doctor` now reuse both.
+- **Catalog fixes:** `pinax add openai`, `anthropic` and `kubernetes` point to the right docs again.
+- **Security:** built with Go 1.26.12 and `golang.org/x/net` 0.64.0, which fix vulnerabilities in code Pinax uses.
+
+**Upgrading**
+
+- If you added a site through Jina, run `pinax refresh <name>` to check whether it still needs it.
+- If you added a site with `--exclude` or `--max-pages`, add it again so those options are saved. You may see fewer pages, because both now take effect.
+- Building from source now requires Go 1.26. Homebrew and pre-built binaries are unaffected.
+
+## v0.5.0 (1 July 2026)
+
+Docs sites that only load their content in the browser can now be indexed.
+
+- **JavaScript sites:** when a site's pages come back nearly empty, `pinax add` tries again through [Jina Reader](https://jina.ai/reader), which runs the page's JavaScript. Pinax remembers the choice, so `get_page` uses it too.
+- **Bring your own key:** this needs a free Jina key in `JINA_API_KEY`. If it's missing, Pinax shows the steps to get one, and agents see how to fix it too.
+- **Stay first-party:** `--renderer=off` makes sure page URLs are never sent to Jina. `--render-concurrency` controls how many pages it reads at once.
+- **`pinax doctor`** shows which sites use a renderer, and checks them through it.
+- **Docs:** setup examples with the key for all six supported clients.
+
+## v0.4.1 (29 June 2026)
+
+Internal cleanup only: removed an unused function that was failing the lint check. Pinax behaves the same as v0.4.0.
+
+## v0.4.0 (29 June 2026)
+
+Pinax finds pages on more kinds of docs sites, and has a website: [pinax.dev](https://pinax.dev).
+
+- **`docs-ai.json` support:** Pinax reads this page list when a site publishes one, and fetches each page's Markdown version when it's listed.
+- **Relative links in `llms.txt`:** these were being skipped, so sites like Buffer's developer docs came back almost empty. Buffer now indexes 47 pages.
+- **Embedded Markdown:** when a page carries its own Markdown copy inside the HTML, Pinax uses that for cleaner text.
+- **`pinax doctor` explains itself:** it lists every way it tried to find pages, what came back, and which one it used.
+- **Website:** a searchable catalog, full docs, and setup guides for Claude Desktop, Claude Code, Cursor, Windsurf, Cline and GitHub Copilot.
+
+## v0.3.1 (25 June 2026)
+
+- **No more blank titles:** pages found through a sitemap had no title, which left empty rows in search results. Pinax now makes a title from the page's URL.
+- **README:** covers the catalog and searching across all your docs.
+
+## v0.3.0 (16 June 2026)
+
+Add popular docs by name, and search everything at once.
+
+- **Catalog:** `pinax add stripe` works without knowing the URL, along with 14 other names. `pinax catalog list` shows them all, and `pinax catalog refresh` gets the latest list.
+- **Search across all docs:** `search_pages` covers every site you've added unless you name one. Each result says which docs it came from.
+- **`pinax config claude --project`** writes `.mcp.json` for you, and won't replace an existing file unless you pass `--force`.
+- **Typos:** `pinax search` in the terminal now handles them the same way as the search tool agents use.
+- **Clearer messages:** `pinax remove` confirms what it removed, and asking for an unknown section lists the ones that exist.
+
+## v0.2.2 (7 June 2026)
+
+- **Help for each command:** `pinax help <command>` now covers `refresh`, `search`, `doctor`, `config`, `list` and `remove`.
+- **`pinax doctor --json`** always includes a `reasons` list, even when it's empty, so scripts can rely on it.
+
+## v0.2.1 (7 June 2026)
+
+- **`llms.txt` files with bullet lists:** Pinax skipped every link written as a list item, which is the standard format. Those sites fell back to a slower crawl that found fewer pages. Modal's docs went from 50 pages in 35 seconds to 175 pages in under 3.
+
+## v0.2.0 (7 June 2026)
+
+One server for all your docs, with better search and checks that catch broken sites early.
+
+- **One server:** `pinax serve` with no name now serves every site you've added, so your client needs a single entry. A new `list_docs` tool shows agents what's available. `pinax serve <name>` still works.
+- **Ranked search:** results are ordered by relevance (BM25) instead of simple text matching. Try it in the terminal with `pinax search <name> <query>`.
+- **Quality check:** `pinax add` samples up to 20 pages and refuses a site whose pages come back nearly empty, showing what it found. `--no-preflight` skips the check.
+- **`pinax doctor`:** crawls a site again and tells you if it has changed or stopped working. `--json` gives output for scripts and bug reports.
+- **Weekly site checks:** an automated job tests well-known docs sites every week and opens an issue when one breaks.
+- **Honest identity:** Pinax now identifies itself by name and version to the sites it reads.
+
+## v0.1.0 (5 June 2026)
+
+The first release: turn a documentation site into a local MCP server.
+
+- **`pinax add <url>`** finds a site's pages through `llms.txt`, then its sitemap, then by following links.
+- **Four tools for agents:** `list_sections`, `search_pages`, `get_section_pages` and `get_page`.
+- **Live pages:** pages are fetched when an agent asks for them, cleaned up into Markdown, and cached for 24 hours.
+- **Works with MCP clients** over stdio or HTTP.
+- **Log viewer:** a local web page shows every tool call your agent makes.
+- **Install** with Homebrew, `go install`, or a binary for macOS, Linux or Windows.
