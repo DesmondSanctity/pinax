@@ -24,7 +24,7 @@ directly.
 
 ## Development setup
 
-Requires Go 1.25 or newer. macOS, Linux, and WSL are supported.
+Requires Go 1.26 or newer. macOS, Linux, and WSL are supported.
 
 ```sh
 git clone https://github.com/desmondsanctity/pinax.git
