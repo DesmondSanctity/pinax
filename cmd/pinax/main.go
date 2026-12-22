@@ -20,6 +20,7 @@ import (
 	"pinax/internal/crawler"
 	"pinax/internal/doctor"
 	"pinax/internal/fulltext"
+	"pinax/internal/godoc"
 	"pinax/internal/history"
 	"pinax/internal/logger"
 	"pinax/internal/manifest"
@@ -262,7 +263,7 @@ func cmdAdd(args []string) error {
 	fmt.Printf("discovered %d pages via %s in %s\n", len(res.Pages), res.Source, time.Since(start).Truncate(time.Millisecond))
 
 	rendererName := ""
-	if !*o.noPreflight {
+	if !*o.noPreflight && res.Source != crawler.SourceGo {
 		fmt.Print("running content-density check ... ")
 		rep := preflight.Check(ctx, res.Pages, preflight.Options{})
 		fmt.Printf("sampled %d, mean prose %d chars, mean ratio %.3f\n",
@@ -1005,6 +1006,9 @@ func pinaxHome() (string, error) {
 }
 
 func deriveName(rawURL string) string {
+	if m, ok := godoc.ParseURL(rawURL); ok {
+		return m.Name()
+	}
 	s := strings.TrimPrefix(rawURL, "https://")
 	s = strings.TrimPrefix(s, "http://")
 	s = strings.TrimSuffix(s, "/")

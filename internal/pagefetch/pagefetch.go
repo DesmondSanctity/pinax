@@ -15,6 +15,7 @@ import (
 	"pinax/internal/buildinfo"
 	"pinax/internal/crawler"
 	"pinax/internal/extractor"
+	"pinax/internal/godoc"
 	"pinax/internal/renderer"
 )
 
@@ -51,6 +52,12 @@ func Get(ctx context.Context, client *http.Client, r renderer.Renderer, p crawle
 	if p.ContentURL != "" {
 		fetchURL = p.ContentURL
 	}
+	fromGo := godoc.IsContentURL(fetchURL)
+	if fromGo {
+		if err := godoc.Wait(ctx); err != nil {
+			return "", &Error{Code: "FETCH_FAILED", Err: err}
+		}
+	}
 	resp, err := request(ctx, client, fetchURL, "text/markdown, text/html;q=0.9, */*;q=0.8")
 	if err == nil && (resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusNotAcceptable) {
 		_ = resp.Body.Close()
@@ -73,6 +80,13 @@ func Get(ctx context.Context, client *http.Client, r renderer.Renderer, p crawle
 		return "", &Error{Code: "FETCH_FAILED", Err: err}
 	}
 
+	if fromGo {
+		md, err := godoc.Decode(body)
+		if err != nil {
+			return "", &Error{Code: "FETCH_FAILED", Err: err}
+		}
+		return extractor.FromMarkdown(p.URL, md), nil
+	}
 	contentType := strings.ToLower(resp.Header.Get("Content-Type"))
 	if strings.Contains(contentType, "text/markdown") || strings.HasSuffix(strings.ToLower(fetchURL), ".md") {
 		return extractor.FromMarkdown(p.URL, string(body)), nil

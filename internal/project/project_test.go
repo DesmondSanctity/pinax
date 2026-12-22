@@ -34,7 +34,11 @@ func TestDetect(t *testing.T) {
 		},
 		"go.mod without indirect modules": {
 			map[string]string{"go.mod": "module x\n\ngo 1.26\n\nrequire github.com/spf13/cobra v1.8.0\n\nrequire (\n\tgithub.com/gofiber/fiber/v2 v2.52.0\n\tgolang.org/x/sys v0.1.0 // indirect\n)\n"},
-			[]Dependency{{Go, "github.com/gofiber/fiber", "2.52.0"}, {Go, "github.com/spf13/cobra", "1.8.0"}},
+			[]Dependency{{Go, "github.com/gofiber/fiber/v2", "2.52.0"}, {Go, "github.com/spf13/cobra", "1.8.0"}},
+		},
+		"go.mod with replaced modules": {
+			map[string]string{"go.mod": "module x\n\nrequire (\n\texample.com/a v1.0.0\n\texample.com/b v1.0.0 // why we need it\n\texample.com/c v1.0.0\n\texample.com/d v1.0.0\n)\n\nreplace example.com/a => ../a\n\nreplace (\n\texample.com/b v1.0.0 => example.com/fork v1.2.0\n\texample.com/c v0.9.0 => example.com/other v3.0.0\n)\n"},
+			[]Dependency{{Go, "example.com/c", "1.0.0"}, {Go, "example.com/d", "1.0.0"}, {Go, "example.com/fork", "1.2.0"}},
 		},
 		"pyproject with a uv lock": {
 			map[string]string{

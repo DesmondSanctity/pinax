@@ -74,7 +74,9 @@ func Diagnose(ctx context.Context, m *manifest.Manifest, pinaxVersion string) (*
 				fmt.Sprintf("manifest requires renderer %q but %v", m.Renderer, rerr))
 		}
 	}
-	rep.Preflight = preflight.Check(ctx, res.Pages, preOpts)
+	if res.Source != crawler.SourceGo {
+		rep.Preflight = preflight.Check(ctx, res.Pages, preOpts)
+	}
 
 	if rep.StoredPages > 0 {
 		ratio := float64(rep.CurrentPages) / float64(rep.StoredPages)

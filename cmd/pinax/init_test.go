@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -44,17 +45,44 @@ func TestPlan(t *testing.T) {
 	}
 }
 
+func TestPlan_GoModules(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("GOPRIVATE", "corp.example.com")
+	p := plan(catalog.WithPackages(), []project.Dependency{
+		{Ecosystem: "go", Name: "github.com/google/uuid", Version: "1.6.0"},
+		{Ecosystem: "go", Name: "github.com/spf13/cobra", Version: "1.8.0"},
+		{Ecosystem: "go", Name: "github.com/gofiber/fiber/v2", Version: "2.52.0"},
+		{Ecosystem: "go", Name: "github.com/gofiber/fiber/v9", Version: "9.0.0"},
+		{Ecosystem: "go", Name: "corp.example.com/secret", Version: "1.0.0"},
+	}, nil)
+	var got []string
+	for _, s := range p.sites {
+		got = append(got, s.URL)
+	}
+	for _, want := range []string{"https://pkg.go.dev/github.com/google/uuid@v1.6.0", "https://pkg.go.dev/github.com/gofiber/fiber/v9@v9.0.0"} {
+		if !slices.Contains(got, want) {
+			t.Errorf("missing %s in %v", want, got)
+		}
+	}
+	if slices.ContainsFunc(got, func(u string) bool { return strings.Contains(u, "cobra@") || strings.Contains(u, "corp.") }) {
+		t.Errorf("cobra has a guide in the catalog and corp is private, got %v", got)
+	}
+	if len(p.private) != 1 || p.private[0] != "corp.example.com/secret" {
+		t.Errorf("private: %v", p.private)
+	}
+}
+
 func TestProposalPrint_NothingToAdd(t *testing.T) {
 	p := plan(catalog.WithPackages(), []project.Dependency{
-		{Ecosystem: "go", Name: "example.com/unknown", Version: "1.0.0"},
+		{Ecosystem: "npm", Name: "left-pad", Version: "1.0.0"},
 	}, nil)
 	var out bytes.Buffer
-	p.print(&out, []string{"go.mod"})
+	p.print(&out, []string{"package.json"})
 	got := out.String()
 	if strings.Contains(got, "Docs to add") {
 		t.Errorf("announced a list with nothing in it:\n%s", got)
 	}
-	for _, want := range []string{"Read go.mod.", "no matching docs", "example.com/unknown", "pinax add <url>"} {
+	for _, want := range []string{"Read package.json.", "no matching docs", "left-pad", "pinax add <url>"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in:\n%s", want, got)
 		}
