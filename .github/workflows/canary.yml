@@ -49,6 +49,7 @@ jobs:
             min_pages=$(yq -r ".sites[$i].minPages" .github/canary-sites.yml)
             min_prose=$(yq -r ".sites[$i].minProse" .github/canary-sites.yml)
             platform=$(yq -r ".sites[$i].platform" .github/canary-sites.yml)
+            max_pages=$(yq -r ".sites[$i].maxPages // 0" .github/canary-sites.yml)
             needs_renderer=$(yq -r ".sites[$i].requiresRenderer // false" .github/canary-sites.yml)
             if [ "$needs_renderer" = "true" ] && [ -z "$JINA_API_KEY" ]; then
               echo "::notice::skipping $url — requires JINA_API_KEY (not set)"
@@ -57,7 +58,7 @@ jobs:
             # Mirror cmd/pinax.deriveName: strip scheme + path, dots -> dashes.
             name=$(echo "$url" | sed -E 's#^https?://##; s#/.*##; s#\.#-#g')
             echo "::group::$url ($platform)"
-            if ! ./pinax add "$url" --titles-only 2>&1 | tee "reports/add-$i.log"; then
+            if ! ./pinax add "$url" --titles-only --max-pages "$max_pages" 2>&1 | tee "reports/add-$i.log"; then
               echo "::error::pinax add failed for $url"
               failures+=("$url|add failed|see reports/add-$i.log")
               echo "::endgroup::"

@@ -12,7 +12,8 @@ import (
 // order: llms.txt probe → docs-ai.json probe → sitemap → BFS. JS-rendered
 // platforms can still be crawled if they expose llms.txt, docs-ai.json or a
 // sitemap; only when BFS would be required do we surface an
-// UnsupportedPlatformError. The full probe matrix is recorded on
+// UnsupportedPlatformError. A sitemap with a single page is usually a list of
+// versions or languages, so links are followed instead. The full probe matrix is recorded on
 // CrawlResult.Discovery for `pinax doctor` to render.
 func Crawl(ctx context.Context, baseURL string, opts Options) (*CrawlResult, error) {
 	start := time.Now()
@@ -20,25 +21,31 @@ func Crawl(ctx context.Context, baseURL string, opts Options) (*CrawlResult, err
 	detection := DetectPlatform(baseURL)
 	var discovery []DiscoveryProbe
 
-	if pages, probes, _ := ProbeLLMSTxtReport(ctx, baseURL); len(pages) > 0 {
-		discovery = append(discovery, probes...)
+	listURL := baseURL
+	if opts.Scope != "" {
+		listURL = opts.Scope
+	}
+	pages, probes, _ := ProbeLLMSTxtReport(ctx, listURL)
+	pages, probes = holdToScope(pages, probes, opts.Scope)
+	discovery = append(discovery, probes...)
+	if len(pages) > 0 {
 		return buildResult(pages, baseURL, string(detection.Platform), "llmstxt", start, discovery, opts)
-	} else {
-		discovery = append(discovery, probes...)
 	}
 
-	if pages, probes, _ := ProbeDocsAIJSONReport(ctx, baseURL); len(pages) > 0 {
-		discovery = append(discovery, probes...)
+	pages, probes, _ = ProbeDocsAIJSONReport(ctx, listURL)
+	pages, probes = holdToScope(pages, probes, opts.Scope)
+	discovery = append(discovery, probes...)
+	if len(pages) > 0 {
 		return buildResult(pages, baseURL, string(detection.Platform), "docs-ai-json", start, discovery, opts)
-	} else {
-		discovery = append(discovery, probes...)
 	}
 
-	if pages, _ := TryParseSitemap(ctx, baseURL); len(pages) > 0 {
+	pages, _ = TryParseSitemap(ctx, listURL)
+	pages = pagesInScope(pages, opts.Scope)
+	if len(pages) > 1 || (len(pages) == 1 && !detection.Supported) {
 		discovery = append(discovery, DiscoveryProbe{Strategy: "sitemap", Status: "ok", Pages: len(pages), Used: true})
 		return buildResult(pages, baseURL, string(detection.Platform), "sitemap", start, discovery, opts)
 	}
-	discovery = append(discovery, DiscoveryProbe{Strategy: "sitemap", Status: "no-pages"})
+	discovery = append(discovery, DiscoveryProbe{Strategy: "sitemap", Status: "no-pages", Pages: len(pages)})
 
 	if !detection.Supported {
 		return nil, &UnsupportedPlatformError{Platform: string(detection.Platform)}
@@ -48,8 +55,29 @@ func Crawl(ctx context.Context, baseURL string, opts Options) (*CrawlResult, err
 	if err != nil {
 		return nil, err
 	}
+	if len(pages) == 0 {
+		return nil, fmt.Errorf("no pages found under %s", listURL)
+	}
 	discovery = append(discovery, DiscoveryProbe{Strategy: "bfs", Status: "ok", Pages: len(pages), Used: true})
 	return buildResult(pages, baseURL, string(detection.Platform), "bfs", start, discovery, opts)
+}
+
+// holdToScope drops pages outside scope, and marks the probes as unused when
+// that leaves nothing.
+func holdToScope(pages []Page, probes []DiscoveryProbe, scope string) ([]Page, []DiscoveryProbe) {
+	kept := pagesInScope(pages, scope)
+	if len(kept) == len(pages) {
+		return pages, probes
+	}
+	for i := range probes {
+		if probes[i].Used {
+			probes[i].Pages, probes[i].Used = len(kept), len(kept) > 0
+			if len(kept) == 0 {
+				probes[i].Status = "other-version"
+			}
+		}
+	}
+	return kept, probes
 }
 
 func buildResult(pages []Page, baseURL, platform, source string, start time.Time, discovery []DiscoveryProbe, opts Options) (*CrawlResult, error) {

@@ -3,6 +3,7 @@ package crawler
 import (
 	"net/url"
 	"path"
+	"regexp"
 	"strings"
 )
 
@@ -37,6 +38,10 @@ var excludedExtensions = []string{
 	".css", ".js", ".map",
 }
 
+// pageLists are the files that list a site's pages for agents. They are not
+// documentation themselves, though some of them link to each other.
+var pageLists = regexp.MustCompile(`/llms[a-z-]*\.txt$|^/_llms-txt/`)
+
 var sessionQueryParams = []string{
 	"token", "session", "access_token", "key", "auth",
 }
@@ -58,6 +63,9 @@ func IsExcluded(rawURL string) bool {
 		if ext == e {
 			return true
 		}
+	}
+	if pageLists.MatchString(p) {
+		return true
 	}
 	q := u.Query()
 	for _, p := range sessionQueryParams {

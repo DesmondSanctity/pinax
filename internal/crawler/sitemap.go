@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 )
 
 type sitemapEntry struct {
@@ -43,23 +44,47 @@ func TryParseSitemap(ctx context.Context, baseURL string) ([]Page, error) {
 	return nil, nil
 }
 
-func fetchAndParseSitemap(ctx context.Context, sitemapURL, baseURL string) ([]Page, error) {
+// sitemapRetries are the waits before trying a sitemap again. Losing one to a
+// passing server error would mean following links instead, which is far slower.
+var sitemapRetries = []time.Duration{time.Second, 3 * time.Second}
+
+func readSitemap(ctx context.Context, sitemapURL string) ([]byte, error) {
+	for try := 0; ; try++ {
+		body, temporary, err := readSitemapOnce(ctx, sitemapURL)
+		if err == nil || !temporary || try == len(sitemapRetries) {
+			return body, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(sitemapRetries[try]):
+		}
+	}
+}
+
+// readSitemapOnce reports whether a failure is temporary: the server was
+// reached but was too busy, failed, or broke off its answer.
+func readSitemapOnce(ctx context.Context, sitemapURL string) (body []byte, temporary bool, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, sitemapURL, nil)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	req.Header.Set("User-Agent", userAgent())
-
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("sitemap: HTTP %d at %s", resp.StatusCode, sitemapURL)
+		temporary = resp.StatusCode >= 500 || resp.StatusCode == http.StatusTooManyRequests
+		return nil, temporary, fmt.Errorf("sitemap: HTTP %d at %s", resp.StatusCode, sitemapURL)
 	}
+	body, err = io.ReadAll(io.LimitReader(resp.Body, 16<<20))
+	return body, err != nil, err
+}
 
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
+func fetchAndParseSitemap(ctx context.Context, sitemapURL, baseURL string) ([]Page, error) {
+	body, err := readSitemap(ctx, sitemapURL)
 	if err != nil {
 		return nil, err
 	}
