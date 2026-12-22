@@ -1,29 +1,23 @@
 ---
 import '~/styles/globals.css';
-import { site } from '~/lib/site';
 import { buildSeo, softwareApplicationJsonLd } from '~/lib/seo';
+import { pagePath, site } from '~/lib/site';
 import TopNav from '~/components/nav/TopNav.astro';
 import Footer from '~/components/nav/Footer.astro';
 
 type Props = {
   title?: string | undefined;
   description?: string | undefined;
-  path?: string | undefined;
-  showNav?: boolean | undefined;
-  showFooter?: boolean | undefined;
+  image?: string | undefined;
+  jsonLd?: object | undefined;
+  noindex?: boolean | undefined;
 };
 
-const {
-  title,
-  description,
-  path = Astro.url.pathname,
-  showNav = true,
-  showFooter = true,
-} = Astro.props;
+const path = pagePath(Astro.url);
+const { title, description, image, noindex, jsonLd } = Astro.props;
 
-const seo = buildSeo({ title, description, path });
-const isHome = Astro.url.pathname === '/';
-const jsonLd = isHome ? JSON.stringify(softwareApplicationJsonLd()) : null;
+const seo = buildSeo({ title, description, path, image });
+const structured = path === '/' ? softwareApplicationJsonLd() : jsonLd;
 ---
 
 <!doctype html>
@@ -31,30 +25,31 @@ const jsonLd = isHome ? JSON.stringify(softwareApplicationJsonLd()) : null;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#FAF7F1" />
+    <meta name="theme-color" content="#ffffff" />
     <title>{seo.title}</title>
     <meta name="description" content={seo.description} />
-    <link rel="canonical" href={seo.canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={seo.canonical} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={seo.title} />
     <meta property="og:description" content={seo.description} />
     <meta property="og:url" content={seo.canonical} />
     <meta property="og:image" content={seo.ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={seo.title} />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <link rel="preconnect" href="https://rsms.me/" />
-    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
-    {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
+    {structured && <script type="application/ld+json" set:html={JSON.stringify(structured)} />}
   </head>
-  <body class="flex min-h-screen flex-col antialiased">
-    {showNav && <TopNav />}
+  <body class="flex min-h-screen flex-col">
+    <TopNav />
     <main class="flex-1">
       <slot />
     </main>
-    {showFooter && <Footer />}
-    <slot name="after-footer" />
-    <span class="sr-only">{site.name}</span>
+    <Footer />
   </body>
 </html>

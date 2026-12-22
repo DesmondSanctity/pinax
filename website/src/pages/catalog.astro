@@ -1,134 +1,73 @@
 ---
-import { Icon } from 'astro-icon/components';
-import MarketingLayout from '~/layouts/MarketingLayout.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
 import CommandCard from '~/components/primitives/CommandCard.astro';
 import CatalogFilter from '~/components/catalog/CatalogFilter.svelte';
-import CatalogLogo from '~/components/icons/CatalogLogo.astro';
 import { catalog, allTags, catalogVersion } from '~/data/catalog';
+import { site } from '~/lib/site';
+
+const request = new URLSearchParams({
+  title: 'Catalog request: <name>',
+  body: '**Docs site name:**\n\n**Base URL:**\n\n**Why it belongs in the catalog (one line):**\n\n**Suggested tags:**\n',
+  labels: 'catalog',
+});
 ---
 
-<MarketingLayout title="Catalog" description="Every docs site indexed in the Pinax catalog.">
-  <section class="container-page py-16">
-    <header class="hairline mb-8 border-b pb-6">
-      <p
-        class="mb-2 text-[11px] font-semibold tracking-[0.18em] uppercase"
-        style="color: var(--color-muted)"
-      >
-        Curated docs · version {catalogVersion}
-      </p>
-      <h1 class="font-serif text-4xl tracking-tight" style="color: var(--color-fg)">Catalog</h1>
-      <p class="mt-3 max-w-2xl text-base" style="color: var(--color-muted)">
-        {catalog.length} docs sites you can index with one command. Anything containing <code
-          >://</code
-        >, a dot or a slash is treated as a URL, so
-        <code>pinax add &lt;url&gt;</code> still works.
-      </p>
-      <div class="mt-5 max-w-md">
-        <p
-          class="mb-2 text-[11px] font-semibold tracking-[0.18em] uppercase"
-          style="color: var(--color-muted)"
-        >
-          Pull the latest list
+<BaseLayout title={`${catalog.length} docs sites to add by name`} description="Search the Pinax catalog of developer docs, from Next.js to Django, and copy the command that gives your coding agent any of them." image="/og/catalog.png">
+  <section class="container-page pt-10 pb-20 lg:pt-14">
+    <header class="grid items-end gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_390px]">
+      <div>
+        <h1 class="display-1">Catalog</h1>
+        <p class="mt-5 max-w-[36em] text-[19px] leading-normal">
+          {catalog.length} docs sites you can add with one command. For any other site, use its address:
+          anything containing <code class="text-[16px]">://</code>, a dot or a slash is treated as a
+          URL.
         </p>
-        <CommandCard command="pinax catalog refresh" size="sm" />
+      </div>
+      <div>
+        <p class="mb-2">Version {catalogVersion}. To get the latest list:</p>
+        <CommandCard command="pinax catalog refresh" />
       </div>
     </header>
 
-    <div class="mb-8">
+    <div class="mt-12">
       <CatalogFilter client:load tags={allTags} total={catalog.length} />
     </div>
 
-    <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ul class="mt-8 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
       {
-        catalog.map((entry) => {
-          const search = [entry.displayName, entry.key, entry.url, ...entry.tags].join(' ');
-          return (
-            <li
-              data-catalog-card
-              data-search={search}
-              data-tags={entry.tags.join(' ')}
-              class="hairline flex flex-col rounded-lg border p-5"
-              style="background: var(--color-panel)"
-            >
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex min-w-0 items-center gap-3">
-                  <CatalogLogo entryKey={entry.key} size={32} />
-                  <p
-                    class="truncate font-serif text-lg leading-tight"
-                    style="color: var(--color-fg)"
-                  >
-                    {entry.displayName}
-                  </p>
-                </div>
-                <a
-                  href={entry.url}
-                  target="_blank"
-                  rel="noopener"
-                  aria-label={`Open ${entry.displayName} docs in a new tab`}
-                  title="Open docs in a new tab"
-                  class="hairline inline-flex h-7 w-7 flex-none items-center justify-center rounded-md border transition-colors hover:border-[color:var(--color-fg)]"
-                  style="color: var(--color-muted); background: var(--color-bg)"
-                >
-                  <Icon name="lucide:external-link" width={14} height={14} />
-                </a>
-              </div>
-              <p class="mt-1 truncate text-xs" style="color: var(--color-muted)">
-                {entry.url}
-              </p>
-              <div class="mt-3 flex flex-wrap gap-1.5">
-                {entry.tags.map((tag) => (
-                  <span
-                    class="hairline rounded-full border px-2 py-0.5 text-[10px] tracking-wider uppercase"
-                    style="color: var(--color-muted)"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              <div class="mt-auto pt-4">
-                <CommandCard command={`pinax add ${entry.key}`} size="sm" />
-              </div>
-            </li>
-          );
-        })
+        catalog.map((entry) => (
+          <li
+            data-catalog-card
+            data-search={[entry.displayName, entry.key, entry.url, ...entry.tags].join(' ')}
+            data-tags={entry.tags.join(' ')}
+            class="border-primary min-w-0 border-t pt-4 pb-9"
+          >
+            <h2 class="display-3">{entry.displayName}</h2>
+            <a href={entry.url} class="block truncate text-[16px] underline">
+              {entry.url.replace(/^https?:\/\//, '')}
+            </a>
+            <p class="text-muted mt-1 mb-4 text-[16px]">{entry.tags.join(', ')}</p>
+            <CommandCard command={`pinax add ${entry.key}`} />
+          </li>
+        ))
       }
     </ul>
 
-    <div
-      data-catalog-empty
-      hidden
-      class="hairline mt-4 rounded-lg border p-10 text-center"
-      style="background: var(--color-panel); color: var(--color-muted)"
-    >
-      <p class="font-serif text-xl" style="color: var(--color-fg)">No matches.</p>
-      <p class="mt-2 text-sm">
-        Try a different search term, or clear the filters. You can also pass any URL directly: <code
-          >pinax add &lt;url&gt;</code
-        >.
+    <div data-catalog-empty hidden class="bg-panel p-8">
+      <p class="display-3">No sites match</p>
+      <p class="mt-2">
+        Try another word or clear the filters. You can also add a site by its address: <code
+          class="text-[15px]">pinax add &lt;url&gt;</code
+        >
       </p>
     </div>
 
-    <aside
-      class="hairline mt-12 flex flex-col items-start justify-between gap-4 rounded-lg border p-6 sm:flex-row sm:items-center"
-      style="background: var(--color-panel)"
-    >
+    <aside class="bg-panel mt-8 flex flex-wrap items-center justify-between gap-6 p-8">
       <div>
-        <p class="font-serif text-lg" style="color: var(--color-fg)">Want a docs site added?</p>
-        <p class="mt-1 text-sm" style="color: var(--color-muted)">
-          Open a request and we'll review it for the next catalog version.
-        </p>
+        <h2 class="display-3">Want a docs site added?</h2>
+        <p class="mt-1">Open a request and we’ll review it for the next catalog version.</p>
       </div>
-      <a
-        href={`https://github.com/DesmondSanctity/pinax/issues/new?title=${encodeURIComponent('Catalog request: <name>')}&body=${encodeURIComponent('**Docs site name:**\n\n**Base URL:**\n\n**Why it belongs in the catalog (one line):**\n\n**Suggested tags:**\n')}&labels=catalog`}
-        target="_blank"
-        rel="noopener"
-        class="hairline inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors hover:border-[color:var(--color-fg)]"
-        style="color: var(--color-fg); background: var(--color-bg)"
-      >
-        <Icon name="simple-icons:github" width={16} height={16} />
-        Open a request
-        <Icon name="lucide:external-link" width={14} height={14} />
-      </a>
+      <a href={`${site.repo}/issues/new?${request}`} class="btn-primary">Open a request</a>
     </aside>
   </section>
-</MarketingLayout>
+</BaseLayout>

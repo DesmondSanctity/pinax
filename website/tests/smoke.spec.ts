@@ -37,6 +37,29 @@ test.describe('marketing site smoke', () => {
     await expect(page.getByRole('navigation', { name: /Docs navigation/i })).toBeVisible();
   });
 
+  test('install prompt is copied, and leads to the guide', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Copy the install prompt' }).first().click();
+    await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+    const prompt = await page.evaluate(() => navigator.clipboard.readText());
+    const guide = prompt.match(/https:\/\/pinax\.dev(\/\S+\.md)/)?.[1];
+    const res = await page.request.get(guide!);
+    expect(res.status()).toBe(200);
+    expect(await res.text()).toContain('# Install Pinax');
+
+    await page.goto('/docs/quick-start');
+    await expect(page.locator('pre').first()).toHaveText(prompt);
+  });
+
+  test('picking a question shows its answer', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /Resend webhook/ }).click();
+    await expect(
+      page.getByRole('heading', { name: 'How to verify webhook requests' }),
+    ).toBeVisible();
+  });
+
   test('404 page renders helpful links', async ({ page }) => {
     const res = await page.goto('/does-not-exist');
     expect(res?.status()).toBe(404);

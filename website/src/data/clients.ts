@@ -1,53 +1,23 @@
-export type ClientId =
-  | 'claude-desktop'
-  | 'claude-code'
-  | 'cursor'
-  | 'windsurf'
-  | 'cline'
-  | 'copilot';
-
 export type Client = {
-  id: ClientId;
   label: string;
-  configPath: string;
+  icon: string;
   docsHref: string;
 };
 
 export const clients: readonly Client[] = [
+  { label: 'Claude Code', icon: 'simple-icons:claudecode', docsHref: '/docs/clients/claude-code' },
   {
-    id: 'claude-desktop',
     label: 'Claude Desktop',
-    configPath: '~/Library/Application Support/Claude/claude_desktop_config.json',
+    icon: 'simple-icons:claude',
     docsHref: '/docs/clients/claude-desktop',
   },
+  { label: 'OpenCode', icon: 'simple-icons:opencode', docsHref: '/docs/clients/opencode' },
+  { label: 'Cursor', icon: 'simple-icons:cursor', docsHref: '/docs/clients/cursor' },
+  { label: 'Windsurf', icon: 'simple-icons:windsurf', docsHref: '/docs/clients/windsurf' },
+  { label: 'Cline', icon: 'simple-icons:cline', docsHref: '/docs/clients/cline' },
   {
-    id: 'claude-code',
-    label: 'Claude Code',
-    configPath: 'claude mcp add … -- pinax serve …',
-    docsHref: '/docs/clients/claude-code',
-  },
-  {
-    id: 'cursor',
-    label: 'Cursor',
-    configPath: '~/.cursor/mcp.json',
-    docsHref: '/docs/clients/cursor',
-  },
-  {
-    id: 'windsurf',
-    label: 'Windsurf',
-    configPath: '~/.codeium/windsurf/mcp_config.json',
-    docsHref: '/docs/clients/windsurf',
-  },
-  {
-    id: 'cline',
-    label: 'Cline (VS Code)',
-    configPath: 'cline_mcp_settings.json',
-    docsHref: '/docs/clients/cline',
-  },
-  {
-    id: 'copilot',
     label: 'GitHub Copilot',
-    configPath: '.vscode/mcp.json',
+    icon: 'simple-icons:githubcopilot',
     docsHref: '/docs/clients/copilot',
   },
 ];

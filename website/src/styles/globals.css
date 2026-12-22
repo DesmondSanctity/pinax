@@ -1,7 +1,8 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/commissioner/flar.css';
+@import '@fontsource-variable/spline-sans-mono';
 @import './tokens.css';
 
-/* Base typography defaults for the cream brand. */
 @layer base {
   :root {
     color-scheme: light;
@@ -9,8 +10,10 @@
 
   html {
     font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.55;
+    scroll-padding-top: 2rem;
     -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
   }
 
   body {
@@ -21,8 +24,8 @@
   h1,
   h2,
   h3 {
-    font-family: var(--font-serif);
-    letter-spacing: -0.01em;
+    font-variation-settings: 'FLAR' 100;
+    text-wrap: balance;
   }
 
   code,
@@ -34,12 +37,29 @@
 
   a {
     color: var(--color-primary);
-    text-underline-offset: 0.18em;
+    text-underline-offset: 0.25em;
+  }
+  a:hover {
+    color: var(--color-primary-hover);
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primary-hover);
+    outline-offset: 3px;
   }
 
   ::selection {
-    background: var(--color-primary);
-    color: var(--color-bg);
+    background: var(--color-found);
+    color: var(--color-fg);
   }
 }
 
@@ -57,52 +77,92 @@
 /* Page container shared by every layout. */
 @utility container-page {
   width: 100%;
-  max-width: 1180px;
+  max-width: 1200px;
   margin-inline: auto;
-  padding-inline: 1.25rem;
+  padding-inline: 24px;
 }
 
-@utility container-prose {
-  width: 100%;
-  max-width: 720px;
-  margin-inline: auto;
-  padding-inline: 1.25rem;
+/* The three heading sizes. Large type is light, because the flared strokes carry it. */
+@utility display-1 {
+  font-size: clamp(40px, 5.6vw, 76px);
+  line-height: 1;
+  font-weight: 320;
+  letter-spacing: -0.03em;
 }
 
-@utility hairline {
-  border-color: var(--color-hairline);
+@utility display-2 {
+  font-size: clamp(32px, 4vw, 48px);
+  line-height: 1.08;
+  font-weight: 350;
+  letter-spacing: -0.02em;
 }
 
-/* Docs prose — hand-rolled to avoid pulling in @tailwindcss/typography. */
-.prose-pinax {
+@utility display-3 {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 450;
+}
+
+@utility btn-primary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding-inline: 24px;
+  background: var(--color-primary);
+  color: var(--color-bg);
+  font-weight: 500;
+  text-decoration: none;
+  &:hover {
+    background: var(--color-primary-hover);
+    color: var(--color-bg);
+  }
+}
+
+/* Links in the docs menus. The current one is marked as found. */
+@utility menu-link {
+  display: block;
+  margin-left: -10px;
+  padding: 6px 10px;
+  font-size: 16px;
   color: var(--color-fg);
-  font-size: 1rem;
-  line-height: 1.7;
+  text-decoration: none;
+  &:hover {
+    background: var(--color-panel);
+    color: var(--color-fg);
+  }
+  &[aria-current] {
+    background: var(--color-found);
+  }
 }
+
+/* Docs prose, written by hand to avoid pulling in @tailwindcss/typography. */
 .prose-pinax > * + * {
-  margin-top: 1.1rem;
+  margin-top: 1rem;
+}
+.prose-pinax h2,
+.prose-pinax h3 {
+  width: fit-content;
+  margin-left: -8px;
+  padding-inline: 8px;
 }
 .prose-pinax h2 {
-  font-family: var(--font-serif);
-  font-size: 1.65rem;
-  letter-spacing: -0.01em;
-  margin-top: 2.75rem;
-  margin-bottom: 0.25rem;
+  margin-top: 3rem;
+  font-size: 28px;
+  line-height: 1.25;
+  font-weight: 450;
 }
 .prose-pinax h3 {
-  font-family: var(--font-serif);
-  font-size: 1.25rem;
-  letter-spacing: -0.005em;
   margin-top: 2rem;
-  margin-bottom: 0.1rem;
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 500;
 }
-.prose-pinax p {
-  color: var(--color-fg);
+.prose-pinax :is(h2, h3):target {
+  background: var(--color-found);
 }
 .prose-pinax ul,
 .prose-pinax ol {
   padding-left: 1.4rem;
-  margin-top: 0.75rem;
 }
 .prose-pinax ul {
   list-style: disc;
@@ -111,81 +171,67 @@
   list-style: decimal;
 }
 .prose-pinax li + li {
-  margin-top: 0.35rem;
+  margin-top: 0.4rem;
 }
 .prose-pinax a {
-  color: var(--color-primary);
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
 }
 .prose-pinax code {
+  padding: 0.1em 0.3em;
   background: var(--color-panel);
-  padding: 0.12em 0.4em;
-  border-radius: 4px;
   font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+.prose-pinax :is(h2, h3) code {
+  padding: 0;
+  background: transparent;
+  font-size: 0.95em;
 }
 .prose-pinax pre {
-  background: var(--color-panel);
-  padding: 1rem 1.1rem;
-  border-radius: 8px;
+  padding: 18px 20px;
+  background: var(--color-panel) !important;
+  font-size: 15px;
+  line-height: 1.6;
   overflow-x: auto;
-  font-size: 0.88rem;
-  border: 1px solid var(--color-hairline);
-  margin-top: 1.25rem;
   white-space: pre;
 }
 .prose-pinax pre code {
-  background: transparent;
   padding: 0;
+  background: transparent;
   font-size: inherit;
   white-space: pre;
-  word-break: normal;
   overflow-wrap: normal;
 }
 .prose-pinax strong {
-  color: var(--color-fg);
   font-weight: 600;
 }
 .prose-pinax blockquote {
-  border-left: 3px solid var(--color-hairline);
-  padding-left: 1rem;
-  color: var(--color-muted);
-  font-style: italic;
+  padding: 14px 20px;
+  background: var(--color-panel);
 }
 .prose-pinax hr {
+  margin-block: 2rem;
   border: 0;
   border-top: 1px solid var(--color-hairline);
-  margin: 2rem 0;
 }
 .prose-pinax table {
+  display: block;
   width: 100%;
   border-collapse: collapse;
-  margin-top: 1.25rem;
-  font-size: 0.9rem;
-  display: block;
+  font-size: 16px;
   overflow-x: auto;
-}
-.prose-pinax thead {
-  background: var(--color-panel);
 }
 .prose-pinax th,
 .prose-pinax td {
-  padding: 0.55rem 0.85rem;
+  padding: 0.6rem 1.25rem 0.6rem 0;
   border-bottom: 1px solid var(--color-hairline);
   text-align: left;
   vertical-align: top;
 }
 .prose-pinax th {
+  border-bottom-color: var(--color-primary);
   font-weight: 600;
-  color: var(--color-fg);
-  border-bottom-width: 2px;
-}
-.prose-pinax td {
-  color: var(--color-fg);
-}
-.prose-pinax tbody tr:last-child td {
-  border-bottom: 0;
 }
 .prose-pinax td code,
 .prose-pinax th code {

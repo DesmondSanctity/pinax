@@ -16,6 +16,8 @@
     "@astrojs/mdx": "^8.2.1",
     "@astrojs/sitemap": "^3.7.8",
     "@astrojs/svelte": "^9.1.7",
+    "@fontsource-variable/commissioner": "^5.3.1",
+    "@fontsource-variable/spline-sans-mono": "^5.3.1",
     "@iconify-json/logos": "^1.2.11",
     "@iconify-json/lucide": "^1.2.114",
     "@iconify-json/simple-icons": "^1.2.87",

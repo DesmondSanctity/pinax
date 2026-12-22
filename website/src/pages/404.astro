@@ -1,64 +1,66 @@
 ---
-import MarketingLayout from '~/layouts/MarketingLayout.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { catalog } from '~/data/catalog';
 
 const links = [
-  { href: '/docs/quick-start', title: 'Quick start', blurb: 'Install Pinax and index your first docs site in 60 seconds.' },
-  { href: '/catalog', title: 'Catalog', blurb: 'Browse the 15 curated docs sites you can add with one command.' },
-  { href: '/docs/mcp-tools', title: 'MCP tools', blurb: 'The four tools Pinax exposes to your MCP client.' },
-  { href: '/docs/troubleshooting', title: 'Troubleshooting', blurb: 'Doctor output, common errors, JS-rendered sites.' },
+  {
+    href: '/docs/quick-start',
+    title: 'Quick start',
+    blurb: 'Install Pinax and connect your first docs site.',
+  },
+  {
+    href: '/catalog',
+    title: 'Catalog',
+    blurb: `Browse the ${catalog.length} docs sites you can add with one command.`,
+  },
+  {
+    href: '/docs/mcp-tools',
+    title: 'MCP tools',
+    blurb: 'The six tools Pinax gives your agent.',
+  },
+  {
+    href: '/docs/troubleshooting',
+    title: 'Troubleshooting',
+    blurb: 'Common errors, and sites that need a browser.',
+  },
 ];
 ---
 
-<MarketingLayout title="Not found" description="That page doesn't exist.">
-  <section class="container-page py-24">
-    <div class="mx-auto max-w-2xl text-center">
-      <p
-        class="mb-4 font-mono text-[11px] tracking-[0.22em] uppercase"
-        style="color: var(--color-muted)"
+<BaseLayout noindex title="Not found" description="That page doesn't exist.">
+  <section class="container-page grid gap-x-16 gap-y-12 pt-10 pb-24 md:grid-cols-2 lg:pt-14">
+    <div>
+      <svg
+        role="img"
+        aria-label="Rows of tablets with one missing"
+        viewBox="0 0 182 132"
+        class="mb-10 w-full max-w-[260px]"
+        fill="var(--color-primary)"
       >
-        404 · Not found
-      </p>
-      <h1 class="font-serif text-5xl tracking-tight sm:text-6xl" style="color: var(--color-fg)">
-        Nothing here.
-      </h1>
-      <p class="mt-5 text-lg" style="color: var(--color-muted)">
-        The page you're looking for has moved, doesn't exist, or never did. Try one of these
-        instead.
+        {
+          Array.from({ length: 28 }, (_, i) =>
+            i === 17 ? null : (
+              <rect x={(i % 7) * 27} y={Math.floor(i / 7) * 34} width="20" height="28" />
+            ),
+          )
+        }
+      </svg>
+      <h1 class="display-1">Nothing here</h1>
+      <p class="mt-5 max-w-[30em] text-[19px] leading-normal">
+        This page has moved or never existed. Try one of these, or go to the
+        <a href="/" class="underline">home page</a>.
       </p>
     </div>
-
-    <ul class="mx-auto mt-14 grid max-w-3xl gap-3 sm:grid-cols-2">
+    <ul class="self-end">
       {
-        links.map((l) => (
-          <li>
-            <a
-              href={l.href}
-              class="hairline group block rounded-lg border p-5 transition-colors hover:border-[color:var(--color-primary)]"
-            >
-              <p class="flex items-center gap-2 font-serif text-lg" style="color: var(--color-fg)">
-                {l.title}
-                <span
-                  class="font-mono text-sm transition-transform group-hover:translate-x-1"
-                  aria-hidden="true"
-                >
-                  →
-                </span>
-              </p>
-              <p class="mt-1 text-sm" style="color: var(--color-muted)">{l.blurb}</p>
+        links.map((link) => (
+          <li class="border-primary border-t">
+            <a href={link.href} class="text-fg group block py-4">
+              <span class="display-3 underline group-hover:no-underline">{link.title}</span>
+              <span class="mt-1 block">{link.blurb}</span>
             </a>
           </li>
         ))
       }
     </ul>
-
-    <p class="mt-12 text-center">
-      <a
-        href="/"
-        class="inline-flex items-center rounded-md px-4 py-2 text-sm font-medium transition-opacity hover:opacity-90"
-        style="background: var(--color-primary); color: var(--color-bg)"
-      >
-        Back home
-      </a>
-    </p>
   </section>
-</MarketingLayout>
+</BaseLayout>

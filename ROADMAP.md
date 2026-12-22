@@ -76,9 +76,9 @@ minutes.
 
 ## After v0.9: Easier to discover and install
 
-- [ ] Redesign the landing page.
-- [ ] Rework the docs.
-- [ ] Add one prompt to copy into an agent that installs Pinax and connects it,
+- [x] Redesign the landing page.
+- [x] Give the docs and catalog the same design.
+- [x] Add one prompt to copy into an agent that installs Pinax and connects it,
       so nobody has to use a terminal.
 
 ## Later, if users ask

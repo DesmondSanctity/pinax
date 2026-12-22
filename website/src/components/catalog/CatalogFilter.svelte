@@ -45,138 +45,55 @@
   const hasFilter = $derived(query.trim() !== '' || selected.size > 0);
 </script>
 
-<div class="filter">
-  <div class="search-row">
-    <svg
-      class="search-icon"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="11" cy="11" r="7" />
-      <path d="m21 21-4.3-4.3" />
-    </svg>
+<div class="flex flex-col gap-4">
+  <div class="flex max-w-xl">
     <input
       type="search"
       bind:value={query}
-      placeholder="Search by name, tag, or URL…"
-      aria-label="Search catalog"
+      placeholder="Search by name, tag or address"
+      aria-label="Search the catalog"
     />
     {#if hasFilter}
       <button type="button" class="clear" onclick={clear}>Clear</button>
     {/if}
   </div>
 
-  <div class="chips" role="group" aria-label="Filter by tag">
+  <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by tag">
     {#each tags as tag}
-      <button
-        type="button"
-        class="chip"
-        class:active={selected.has(tag)}
-        aria-pressed={selected.has(tag)}
-        onclick={() => toggle(tag)}
-      >
+      <button type="button" class="tag" aria-pressed={selected.has(tag)} onclick={() => toggle(tag)}>
         {tag}
       </button>
     {/each}
   </div>
 
-  <p class="count">
-    {visible} of {total}
-    {total === 1 ? 'entry' : 'entries'}
-  </p>
+  <p role="status">Showing {visible} of {total} sites</p>
 </div>
 
 <style>
-  .filter {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .search-row {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .search-icon {
-    position: absolute;
-    left: 12px;
-    color: var(--color-muted);
-    pointer-events: none;
-  }
-  input[type='search'] {
+  input {
     flex: 1;
-    padding: 10px 12px 10px 36px;
-    border: 1px solid var(--color-hairline);
-    border-radius: 8px;
-    background: var(--color-bg);
-    color: var(--color-fg);
-    font: 400 14px/1.4 var(--font-sans);
-    outline: none;
-    transition:
-      border-color 120ms,
-      box-shadow 120ms;
-  }
-  input[type='search']:focus {
-    border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent);
+    min-width: 0;
+    min-height: 52px;
+    padding: 0 16px;
+    border: 1px solid var(--color-primary);
   }
   .clear {
-    padding: 8px 12px;
+    padding: 0 16px;
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  .tag {
+    min-height: 36px;
+    padding: 0 12px;
     border: 1px solid var(--color-hairline);
-    border-radius: 8px;
-    background: var(--color-bg);
-    color: var(--color-muted);
-    font: 500 12px/1 var(--font-sans);
-    cursor: pointer;
-    transition:
-      color 120ms,
-      border-color 120ms;
+    font-size: 16px;
   }
-  .clear:hover {
-    color: var(--color-fg);
-    border-color: var(--color-fg);
-  }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .chip {
-    padding: 4px 10px;
-    border: 1px solid var(--color-hairline);
-    border-radius: 999px;
-    background: var(--color-bg);
-    color: var(--color-muted);
-    font: 500 10px/1 var(--font-sans);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    cursor: pointer;
-    transition:
-      color 120ms,
-      border-color 120ms,
-      background 120ms;
-  }
-  .chip:hover {
-    color: var(--color-fg);
-    border-color: var(--color-fg);
-  }
-  .chip.active {
-    color: var(--color-bg);
-    background: var(--color-primary);
+  .tag:hover {
     border-color: var(--color-primary);
   }
-  .count {
-    font: 500 11px/1 var(--font-mono);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--color-muted);
+  .tag[aria-pressed='true'] {
+    border-color: var(--color-primary);
+    background: var(--color-found);
   }
 </style>

@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/desmondsanctity/pinax?include_prereleases)](https://github.com/desmondsanctity/pinax/releases)
 
-> Turn any documentation site into a local MCP server in under a minute.
+> Turn any documentation site into a local MCP server.
 
 **Live site:** [pinax.dev](https://pinax.dev) · **What's new:** [changelog](CHANGELOG.md)
 
@@ -44,6 +44,14 @@ actually targeting today.
   tool calls your agent is making
 
 ## Install
+
+Open your project in your coding agent and paste this:
+
+```text
+Install Pinax by following https://pinax.dev/install.md. Add the docs for this project and connect yourself to it.
+```
+
+It follows [these steps](https://pinax.dev/install.md). Or install it yourself:
 
 ### Homebrew (macOS / Linux)
 

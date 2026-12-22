@@ -1,0 +1,9 @@
+---
+type Props = { height?: number };
+const { height = 30 } = Astro.props;
+---
+
+<svg aria-hidden="true" width={(height * 26) / 30} height={height} viewBox="0 0 26 30">
+  <path d="M0 0h11v13H0zM0 17h11v13H0z" fill="var(--color-primary)"></path>
+  <path d="M15 0h11v13H15z" fill="var(--color-found)"></path>
+</svg>
