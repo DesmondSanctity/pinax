@@ -31,14 +31,15 @@ sites:
   # which drops pages out of scope. Probe the new canonical host directly.
   - url: https://platform.claude.com/docs
     platform: mintlify
-    minPages: 1400
+    # llms.txt listed 1331 pages on 2026-12-22; its size swings between releases.
+    minPages: 600
     minProse: 5000
-  # platform.openai.com/docs is a JS SPA — only the shell page renders without
-  # a browser. Re-add to the canary once v0.5 Track B (renderer fallback) lands.
-  # - url: https://platform.openai.com/docs
-  #   platform: custom
-  #   minPages: 20
-  #   minProse: 300
+  # platform.openai.com/docs redirects cross-host to developers.openai.com,
+  # which serves Markdown. Probe the new canonical host directly.
+  - url: https://developers.openai.com/api/docs
+    platform: custom+llms.txt
+    minPages: 150
+    minProse: 3000
   - url: https://vercel.com/docs
     platform: custom
     minPages: 50
@@ -67,11 +68,10 @@ sites:
     platform: custom+llms.txt+inline-md
     minPages: 40
     minProse: 3000
-  # docs.mono.co is a JavaScript SPA — plain HTTP returns empty shells. The
-  # v0.5 Track B renderer routes it through Jina Reader. Requires the
-  # JINA_API_KEY repo secret; the workflow skips this entry when unset.
+  # docs.mono.co streams its text into hidden Suspense segments, so <main> is
+  # empty until they are moved into place. Guards extractor/stream.go. It must
+  # pass without a renderer.
   - url: https://docs.mono.co/docs
-    platform: readme-io-spa+renderer
-    requiresRenderer: true
+    platform: nextjs-streaming+llms.txt
     minPages: 80
     minProse: 3000

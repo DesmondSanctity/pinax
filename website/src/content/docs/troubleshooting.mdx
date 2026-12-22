@@ -31,9 +31,9 @@ For every manifest at once, omit the name.
 
 ## JS-rendered docs (SPAs)
 
-Pinax extracts the static HTML the server sends. Pure SPA shells - most
-React-router-only docs sites with no SSR, ReadMe.io v2, some Mintlify
-configurations - produce one-line pages that say "Loading…" and nothing
+Pinax reads the Markdown or HTML the server sends, including content that
+Next.js streams into the page (v0.5.1+). Pure SPA shells, such as
+React-router-only docs sites with no SSR, produce one-line pages that say "Loading…" and nothing
 else.
 
 From **v0.5**, Pinax detects this at the content-density preflight and
@@ -42,7 +42,7 @@ automatically escalates to a JS renderer:
 ```sh
 # Get a free API key first (no credit card, personal 500 RPM quota)
 export JINA_API_KEY=jina_...     # https://jina.ai/reader
-pinax add https://docs.mono.co/docs
+pinax add https://docs.example.com
 # > site is a JavaScript SPA - will route through renderer 'jina' (~1m16s for 82 pages).
 # > renderer 'jina' rescued the site - manifest will route page fetches through it.
 ```

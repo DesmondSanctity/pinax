@@ -15,6 +15,9 @@ import (
 )
 
 // Manifest describes a single pinax server: the source URL list and metadata.
+//
+// Excludes and MaxPages record the --exclude and --max-pages flags given to
+// `pinax add`, so later crawls reproduce the same page set.
 type Manifest struct {
 	Name      string         `json:"name"`
 	BaseURL   string         `json:"baseUrl"`
@@ -25,7 +28,20 @@ type Manifest struct {
 	// Renderer, when non-empty, names the JS renderer (e.g. "jina") that
 	// the runtime must route page fetches through. Empty for sites whose
 	// static HTML/Markdown extraction works directly.
-	Renderer string `json:"renderer,omitempty"`
+	Renderer string   `json:"renderer,omitempty"`
+	Excludes []string `json:"excludes,omitempty"`
+	MaxPages int      `json:"maxPages,omitempty"`
+}
+
+// CrawlOptions returns the options for re-crawling m the way it was added.
+func (m *Manifest) CrawlOptions() crawler.Options {
+	opts := crawler.DefaultOptions()
+	opts.ExcludePaths = m.Excludes
+	if m.MaxPages > 0 {
+		opts.MaxPages = m.MaxPages
+		opts.PageLimit = m.MaxPages
+	}
+	return opts
 }
 
 // Dir returns the directory where manifests are stored, creating it if needed.

@@ -35,6 +35,7 @@ func FromHTML(url, htmlBody string) (string, error) {
 		return "", err
 	}
 
+	stitchStreamed(doc)
 	stripNoise(doc)
 
 	title := pickTitle(doc, url)

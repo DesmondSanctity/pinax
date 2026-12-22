@@ -54,7 +54,7 @@ func Diagnose(ctx context.Context, m *manifest.Manifest, pinaxVersion string) (*
 		PinaxVersion: pinaxVersion,
 		Reasons:      []string{},
 	}
-	res, err := crawler.Crawl(ctx, m.BaseURL, crawler.DefaultOptions())
+	res, err := crawler.Crawl(ctx, m.BaseURL, m.CrawlOptions())
 	if err != nil {
 		rep.Reasons = append(rep.Reasons, fmt.Sprintf("re-crawl failed: %v", err))
 		return rep, nil

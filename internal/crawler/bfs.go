@@ -102,7 +102,7 @@ func (c *bfs) run(ctx context.Context, startURL string) ([]Page, error) {
 					c.mu.Unlock()
 
 					for _, link := range links {
-						if !c.isSameHost(link) || IsExcluded(link) {
+						if !c.isSameHost(link) || IsExcluded(link) || matchesExclude(link, c.opts.ExcludePaths) {
 							continue
 						}
 						enqueue(link)

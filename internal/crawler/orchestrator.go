@@ -2,6 +2,7 @@ package crawler
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"strings"
 	"time"
@@ -21,21 +22,21 @@ func Crawl(ctx context.Context, baseURL string, opts Options) (*CrawlResult, err
 
 	if pages, probes, _ := ProbeLLMSTxtReport(ctx, baseURL); len(pages) > 0 {
 		discovery = append(discovery, probes...)
-		return buildResult(pages, baseURL, string(detection.Platform), "llmstxt", start, discovery), nil
+		return buildResult(pages, baseURL, string(detection.Platform), "llmstxt", start, discovery, opts)
 	} else {
 		discovery = append(discovery, probes...)
 	}
 
 	if pages, probes, _ := ProbeDocsAIJSONReport(ctx, baseURL); len(pages) > 0 {
 		discovery = append(discovery, probes...)
-		return buildResult(pages, baseURL, string(detection.Platform), "docs-ai-json", start, discovery), nil
+		return buildResult(pages, baseURL, string(detection.Platform), "docs-ai-json", start, discovery, opts)
 	} else {
 		discovery = append(discovery, probes...)
 	}
 
 	if pages, _ := TryParseSitemap(ctx, baseURL); len(pages) > 0 {
 		discovery = append(discovery, DiscoveryProbe{Strategy: "sitemap", Status: "ok", Pages: len(pages), Used: true})
-		return buildResult(pages, baseURL, string(detection.Platform), "sitemap", start, discovery), nil
+		return buildResult(pages, baseURL, string(detection.Platform), "sitemap", start, discovery, opts)
 	}
 	discovery = append(discovery, DiscoveryProbe{Strategy: "sitemap", Status: "no-pages"})
 
@@ -48,10 +49,15 @@ func Crawl(ctx context.Context, baseURL string, opts Options) (*CrawlResult, err
 		return nil, err
 	}
 	discovery = append(discovery, DiscoveryProbe{Strategy: "bfs", Status: "ok", Pages: len(pages), Used: true})
-	return buildResult(pages, baseURL, string(detection.Platform), "bfs", start, discovery), nil
+	return buildResult(pages, baseURL, string(detection.Platform), "bfs", start, discovery, opts)
 }
 
-func buildResult(pages []Page, baseURL, platform, source string, start time.Time, discovery []DiscoveryProbe) *CrawlResult {
+func buildResult(pages []Page, baseURL, platform, source string, start time.Time, discovery []DiscoveryProbe, opts Options) (*CrawlResult, error) {
+	found := len(pages)
+	pages = applyLimits(pages, opts)
+	if found > 0 && len(pages) == 0 {
+		return nil, fmt.Errorf("all %d pages found via %s were excluded by %q", found, source, opts.ExcludePaths)
+	}
 	for i := range pages {
 		if pages[i].Title == "" {
 			pages[i].Title = titleFromURL(pages[i].URL)
@@ -69,7 +75,35 @@ func buildResult(pages []Page, baseURL, platform, source string, start time.Time
 			Duration:  time.Since(start),
 		},
 		Discovery: discovery,
+	}, nil
+}
+
+// applyLimits drops pages matching opts.ExcludePaths, then caps the rest at
+// opts.PageLimit.
+func applyLimits(pages []Page, opts Options) []Page {
+	if len(opts.ExcludePaths) > 0 {
+		kept := make([]Page, 0, len(pages))
+		for _, p := range pages {
+			if !matchesExclude(p.URL, opts.ExcludePaths) {
+				kept = append(kept, p)
+			}
+		}
+		pages = kept
 	}
+	if opts.PageLimit > 0 && len(pages) > opts.PageLimit {
+		pages = pages[:opts.PageLimit]
+	}
+	return pages
+}
+
+// matchesExclude reports whether rawURL contains any non-empty pattern.
+func matchesExclude(rawURL string, patterns []string) bool {
+	for _, p := range patterns {
+		if p != "" && strings.Contains(rawURL, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // titleFromURL derives a human-readable title from a URL when the discovery

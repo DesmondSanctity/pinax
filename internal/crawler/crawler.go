@@ -57,11 +57,17 @@ type CrawlStats struct {
 }
 
 // Options configures Crawl.
+//
+// MaxPages is the safety ceiling for the BFS crawl. PageLimit caps the result
+// of every strategy; zero means no cap, so site owners' own page lists are
+// taken whole unless the user asks otherwise. ExcludePaths drops every
+// discovered URL containing one of its substrings, whichever strategy found it.
 type Options struct {
 	MaxPages     int
 	Concurrency  int
 	Delay        time.Duration
 	ExcludePaths []string
+	PageLimit    int
 	Timeout      time.Duration
 }
 

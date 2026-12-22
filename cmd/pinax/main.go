@@ -213,6 +213,7 @@ func cmdAdd(args []string) error {
 	opts := crawler.DefaultOptions()
 	if *o.maxPages > 0 {
 		opts.MaxPages = *o.maxPages
+		opts.PageLimit = *o.maxPages
 	}
 	if *o.concurrency > 0 {
 		opts.Concurrency = *o.concurrency
@@ -271,6 +272,8 @@ func cmdAdd(args []string) error {
 
 	m := manifest.FromCrawlResult(*o.name, res)
 	m.Renderer = rendererName
+	m.Excludes = o.excludes
+	m.MaxPages = max(*o.maxPages, 0)
 	if err := manifest.Save(m); err != nil {
 		return err
 	}
@@ -406,19 +409,38 @@ func cmdRefresh(args []string) error {
 	fmt.Printf("re-crawling %s ...\n", m.BaseURL)
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	res, err := crawler.Crawl(ctx, m.BaseURL, crawler.DefaultOptions())
+	updated, err := recrawl(ctx, m)
 	if err != nil {
 		return err
 	}
-	updated := manifest.FromCrawlResult(name, res)
-	// Preserve the renderer choice recorded at add time — a re-crawl only
-	// updates the page list, not the SPA-vs-static verdict.
-	updated.Renderer = m.Renderer
+	if m.Renderer != "" && updated.Renderer == "" {
+		fmt.Printf("pages now extract directly — no longer routing through renderer '%s'\n", m.Renderer)
+	}
 	if err := manifest.Save(updated); err != nil {
 		return err
 	}
 	fmt.Printf("refreshed %s — %d pages\n", name, len(updated.Pages))
 	return nil
+}
+
+// recrawl rebuilds m from the live site using the options it was added with.
+// A recorded renderer is dropped once pages extract well without it, and kept
+// otherwise (including when the direct probes fail to fetch).
+func recrawl(ctx context.Context, m *manifest.Manifest) (*manifest.Manifest, error) {
+	res, err := crawler.Crawl(ctx, m.BaseURL, m.CrawlOptions())
+	if err != nil {
+		return nil, err
+	}
+	updated := manifest.FromCrawlResult(m.Name, res)
+	updated.Excludes = m.Excludes
+	updated.MaxPages = m.MaxPages
+	if m.Renderer != "" {
+		rep := preflight.Check(ctx, res.Pages, preflight.Options{})
+		if rep.SampledTotal == 0 || rep.ShouldRefuse {
+			updated.Renderer = m.Renderer
+		}
+	}
+	return updated, nil
 }
 
 // ---------- search ----------

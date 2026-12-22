@@ -1,0 +1,77 @@
+# Pinax roadmap
+
+**Goal:** the right docs for the versions in your project, searchable locally.
+
+Last updated: 2026-12-22. Releases are in order; scope may change as we learn
+from users.
+
+## v0.5.1: Make fetching trustworthy
+
+- [x] **Streamed pages.** Move content that Next.js streams into hidden segments
+      back into `<main>` before extraction. `docs.mono.co` now yields 6,000
+      characters per page (20 pages sampled), up from 83, with no renderer.
+- [x] **Re-check the renderer on refresh.** `pinax refresh` drops a recorded
+      renderer once pages can be read directly.
+- [x] **Make crawl options work and persist.** `--exclude` was never applied and
+      `--max-pages` only affected BFS crawls. Both now apply everywhere and are
+      saved in the manifest for `refresh` and `doctor`.
+- [x] **Repair the canary config.** Update the Claude threshold, add the OpenAI
+      docs at their new host, and check `docs.mono.co` without a renderer.
+- [ ] **Re-enable the canary workflow.** GitHub disabled it for inactivity. Do
+      this after the new config is on `main`.
+- [x] **Fix catalog URLs.** OpenAI and Anthropic had moved hosts, and the
+      Kubernetes URL matched only two pages.
+- [x] **Update the docs.** Stop using `docs.mono.co` as the example of a site
+      that needs Jina.
+
+**Done when:** `docs.mono.co` indexes without an API key and the canary passes.
+
+## v0.6: Search inside pages
+
+Search currently covers only URLs, titles and section names.
+
+- [ ] **Fix BM25 ranking.** A misplaced bracket in the IDF formula in
+      `internal/manifest/index.go` gives common words too much weight.
+- [ ] **Index page text.** Fetch every page during `pinax add`, split it by
+      heading, and store it in SQLite. Show progress and allow resuming.
+- [ ] **Return sections.** Search results include the matching section and its
+      link, and `get_page` can return a single section.
+- [ ] **Update the README promise.** It says there is no re-indexing pipeline.
+      Change it to "search locally, read live".
+
+**Done when:** on about 50 real questions, the right page is in the top 5 at
+least 80% of the time. Measure v0.5 first for comparison.
+
+## v0.7: `pinax init`
+
+- [ ] Read `package.json`, `go.mod` and `pyproject.toml`, match dependencies to
+      docs, and let the user confirm.
+- [ ] Add package names and versioned URLs to the catalog, starting with 30
+      popular packages.
+- [ ] Say clearly when a version can't be matched. Many sites publish only
+      their latest docs, so this is the hard part.
+- [ ] Write the MCP client config.
+
+**Done when:** a new project goes from install to a useful answer in under two
+minutes.
+
+**Check demand first:** while building v0.6, watch 5-10 developers use Pinax
+and ask when an agent last gave them wrong-version code. If fewer than half
+have a recent example, do private docs before this.
+
+## v0.8: What changed
+
+- [ ] Keep page history. The page cache currently overwrites old copies.
+- [ ] Add `pinax diff` and a `what_changed` MCP tool.
+
+## Later, if users ask
+
+- Local folders and private docs
+- Local Chrome or Keenable as renderers
+- Shared team indexes
+
+## Not planned
+
+- General web search
+- A hosted scraping API
+- Embeddings, until full-text search has been measured

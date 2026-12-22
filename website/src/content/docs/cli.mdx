@@ -26,7 +26,7 @@ pinax add <url|catalog-name> \
 | ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `--name`               | derived | server name; defaults to the host or catalog key                                                                                        |
 | `--exclude`            | none    | repeatable substring filter applied to discovered URLs                                                                                  |
-| `--max-pages`          | `1500`  | crawl ceiling; reached pages stop discovery early                                                                                       |
+| `--max-pages`          | none    | index at most N pages; without it, only the link crawl is capped, at 2000                                                               |
 | `--no-preflight`       | off     | skip the content density gate (see [Troubleshooting](/docs/troubleshooting))                                                            |
 | `--renderer`           | `auto`  | JS renderer mode for SPA sites: `auto` escalates on preflight failure, `jina` forces it, `off` refuses (v0.5+, requires `JINA_API_KEY`) |
 | `--render-concurrency` | `8`     | worker semaphore inside the renderer; combined with a 400 RPM cap, a 500-page SPA takes ~75s                                            |
@@ -55,8 +55,10 @@ clear that separately with `pinax cache clear`.
 pinax refresh <name> [--rebuild-index]
 ```
 
-Re-runs discovery against the recorded base URL and writes a fresh
-manifest. `--rebuild-index` forces the BM25 index to be regenerated even
+Re-runs discovery against the recorded base URL, with the `--exclude` and
+`--max-pages` values given to `pinax add`, and writes a fresh manifest. If
+the site used a renderer but its pages can now be read directly, the
+renderer is dropped. `--rebuild-index` forces the BM25 index to be regenerated even
 if the page list hasn't changed (useful after a Pinax upgrade).
 
 ## `pinax search`
