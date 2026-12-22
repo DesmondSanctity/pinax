@@ -6,7 +6,7 @@ planned next is in the [roadmap](ROADMAP.md).
 
 Each section below is also published as that version's GitHub release notes.
 
-## Unreleased
+## v0.9.1 (22 December 2026)
 
 A security fix for `pinax serve --http`. Upgrade if you use it.
 
