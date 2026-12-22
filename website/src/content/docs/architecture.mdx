@@ -135,6 +135,11 @@ half that of its best section, so a short, precise section can win without
 a passing mention beating a page about the topic. Words are stemmed, so
 "throttling" finds "throttled".
 
+Sections repeated on at least 10% of a site's pages, and on five or more, are
+menus or footers and are left out. The section shown for each page is chosen
+separately from the ranking: near-empty and background sections, such as
+"Prerequisites", give way to others with a similar score.
+
 Pages are stored as they arrive, so an interrupted `pinax add` can be
 continued with `pinax refresh`. The server also builds a missing or
 unfinished index in the background when a site is searched, and a lock file

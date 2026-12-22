@@ -142,7 +142,7 @@ func Search(name, query string, limit int) ([]Hit, error) {
 	if err := scorePages(db, match, scores); err != nil {
 		return nil, fmt.Errorf("search %s: %w", name, err)
 	}
-	best, err := scoreSections(db, match, scores)
+	best, err := scoreSections(db, match, query, scores)
 	if err != nil {
 		return nil, fmt.Errorf("search %s: %w", name, err)
 	}
@@ -195,32 +195,36 @@ func scorePages(db *sql.DB, match string, scores map[int64]float64) error {
 	return rows.Err()
 }
 
-// scoreSections adds the score of each page's best section and returns those
-// sections' ids by page.
-func scoreSections(db *sql.DB, match string, scores map[int64]float64) (map[int64]int64, error) {
+// scoreSections adds the score of each page's best section, and returns the
+// section to show for each page.
+func scoreSections(db *sql.DB, match, query string, scores map[int64]float64) (map[int64]int64, error) {
 	rows, err := db.Query(`
-		SELECT t.id, s.page_id, t.score FROM (
-			SELECT rowid AS id, -bm25(section_text, `+sectionWeights+`) AS score
+		SELECT t.id, s.page_id, t.heading, t.size, t.score FROM (
+			SELECT rowid AS id, heading, length(body) AS size, -bm25(section_text, `+sectionWeights+`) AS score
 			FROM section_text WHERE section_text MATCH ? ORDER BY score DESC LIMIT ?
 		) t JOIN sections s ON s.id = t.id ORDER BY t.score DESC, t.id`, match, maxSections)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = rows.Close() }()
-	best := map[int64]int64{}
+	show, showScore := map[int64]int64{}, map[int64]float64{}
 	for rows.Next() {
 		var section, page int64
+		var heading string
+		var size int
 		var score float64
-		if err := rows.Scan(&section, &page, &score); err != nil {
+		if err := rows.Scan(&section, &page, &heading, &size, &score); err != nil {
 			return nil, err
 		}
-		if _, seen := best[page]; seen {
-			continue
+		_, seen := show[page]
+		if !seen {
+			scores[page] += (1 - pageShare) * score
 		}
-		best[page] = section
-		scores[page] += (1 - pageShare) * score
+		if s := displayScore(score, heading, size, query); !seen || s > showScore[page] {
+			show[page], showScore[page] = section, s
+		}
 	}
-	return best, rows.Err()
+	return show, rows.Err()
 }
 
 // loadHit reads the details of one result. section is zero when only the page

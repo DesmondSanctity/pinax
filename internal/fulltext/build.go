@@ -106,6 +106,9 @@ func Build(ctx context.Context, m *manifest.Manifest, opts Options) (Stats, erro
 	if stats.Failed > 0 && stats.Read+stats.Resumed == 0 {
 		return stats, fmt.Errorf("no page could be read: %w", lastErr)
 	}
+	if err := dropRepeated(db, stats.Total); err != nil {
+		return stats, fmt.Errorf("drop repeated sections: %w", err)
+	}
 	_, err = db.Exec(`INSERT OR REPLACE INTO meta VALUES ('web_pages', ?), ('complete', 1)`,
 		hasWebPages(ctx, opts.Client, m.Pages))
 	return stats, err

@@ -130,16 +130,41 @@ func pickTitle(doc *html.Node, fallback string) string {
 	return fallback
 }
 
+// pickMain returns the element holding the page's content. Some sites keep their
+// menus inside <main>, so its <article> is preferred when that is clearly the
+// document: the only one, with a heading and a fair share of the text.
 func pickMain(doc *html.Node) *html.Node {
-	for _, tag := range []string{"main", "article"} {
-		if n := findFirst(doc, tag); n != nil {
-			return n
+	if main := findFirst(doc, "main"); main != nil {
+		if articles := findAll(main, "article"); len(articles) == 1 && isDocument(articles[0], main) {
+			return articles[0]
 		}
+		return main
+	}
+	if article := findFirst(doc, "article"); article != nil {
+		return article
 	}
 	if body := findFirst(doc, "body"); body != nil {
 		return body
 	}
 	return doc
+}
+
+func isDocument(article, main *html.Node) bool {
+	if findFirst(article, "h1") == nil && findFirst(article, "h2") == nil {
+		return false
+	}
+	return 4*len(textOf(article)) >= len(textOf(main))
+}
+
+func findAll(n *html.Node, tag string) []*html.Node {
+	if n.Type == html.ElementNode && n.Data == tag {
+		return []*html.Node{n}
+	}
+	var out []*html.Node
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		out = append(out, findAll(c, tag)...)
+	}
+	return out
 }
 
 func findFirst(n *html.Node, tag string) *html.Node {
