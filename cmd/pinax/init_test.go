@@ -36,10 +36,27 @@ func TestPlan(t *testing.T) {
 		t.Errorf("unknown: %v", p.unknown)
 	}
 	var out bytes.Buffer
-	p.print(&out)
+	p.print(&out, []string{"package.json"})
 	for _, want := range []string{"react 18.3.1, react-dom 18.3.1", "another version", "left-pad"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("output lacks %q:\n%s", want, out.String())
+		}
+	}
+}
+
+func TestProposalPrint_NothingToAdd(t *testing.T) {
+	p := plan(catalog.WithPackages(), []project.Dependency{
+		{Ecosystem: "go", Name: "example.com/unknown", Version: "1.0.0"},
+	}, nil)
+	var out bytes.Buffer
+	p.print(&out, []string{"go.mod"})
+	got := out.String()
+	if strings.Contains(got, "Docs to add") {
+		t.Errorf("announced a list with nothing in it:\n%s", got)
+	}
+	for _, want := range []string{"Read go.mod.", "no matching docs", "example.com/unknown", "pinax add <url>"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in:\n%s", want, got)
 		}
 	}
 }

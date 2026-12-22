@@ -18,6 +18,7 @@ environment variables for the few things that need to vary per machine.
 └── servers/
     ├── <name>.json       # manifest: page list and the options it was added with
     ├── <name>.text.db    # full-text index of page sections
+    ├── <name>.history.db # what pages said at each refresh, for `pinax diff`
     └── <name>.bm25       # title index, used when there is no text index
 ```
 

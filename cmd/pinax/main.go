@@ -20,6 +20,7 @@ import (
 	"pinax/internal/crawler"
 	"pinax/internal/doctor"
 	"pinax/internal/fulltext"
+	"pinax/internal/history"
 	"pinax/internal/logger"
 	"pinax/internal/manifest"
 	mcpserver "pinax/internal/mcp/server"
@@ -46,6 +47,8 @@ func main() {
 		err = cmdRemove(rest)
 	case "refresh":
 		err = cmdRefresh(rest)
+	case "diff":
+		err = cmdDiff(rest)
 	case "search":
 		err = cmdSearch(rest)
 	case "doctor":
@@ -89,6 +92,7 @@ Usage:
   pinax list
   pinax remove <name>
   pinax refresh <name> [--rebuild-index]
+  pinax diff <name> [--since WHEN] [--limit N]
   pinax search <name> <query>
   pinax doctor <name> [--json]
   pinax serve [<name> ...] [--http] [--port N]
@@ -128,6 +132,12 @@ func printCommandHelp(w io.Writer, cmd string) {
 		fs := flag.NewFlagSet("refresh", flag.ContinueOnError)
 		fs.Bool("rebuild-index", false, "only rebuild the title index; skip re-crawling")
 		fmt.Fprintln(w, "Usage: pinax refresh <name> [flags]")
+		fs.SetOutput(w)
+		fs.PrintDefaults()
+	case "diff":
+		fs, _ := newDiffFlags()
+		fmt.Fprintln(w, "Usage: pinax diff <name> [flags]")
+		fmt.Fprintln(w, "  Shows what changed in the docs since the previous `pinax refresh`.")
 		fs.SetOutput(w)
 		fs.PrintDefaults()
 	case "search":
@@ -242,7 +252,10 @@ func cmdAdd(args []string) error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	start := time.Now()
-	res, err := crawler.Crawl(ctx, rawURL, opts)
+	res, err := crawlShown(ctx, rawURL, opts)
+	if errors.Is(err, context.Canceled) {
+		return errors.New("stopped; nothing was saved")
+	}
 	if err != nil {
 		return fmt.Errorf("crawl: %w", err)
 	}
@@ -299,11 +312,31 @@ func cmdAdd(args []string) error {
 	}
 	p, _ := manifest.Path(*o.name)
 	fmt.Printf("saved manifest %s → %s\n", *o.name, p)
+	if notice := limitNotice(m); notice != "" {
+		fmt.Println(notice)
+	}
 	workers := *o.concurrency
 	if rendererName != "" {
 		workers = *o.renderConcurrency
 	}
 	return indexText(ctx, m, workers)
+}
+
+// crawlShown is crawler.Crawl with a page count that updates on the terminal
+// while links are being followed.
+func crawlShown(ctx context.Context, rawURL string, opts crawler.Options) (*crawler.CrawlResult, error) {
+	shown := false
+	if isTerminalWriter(os.Stdout) {
+		opts.Progress = func(pages int) {
+			shown = true
+			fmt.Printf("\rno page list, so following links ... %d pages", pages)
+		}
+	}
+	res, err := crawler.Crawl(ctx, rawURL, opts)
+	if shown {
+		fmt.Println()
+	}
+	return res, err
 }
 
 // indexText downloads and indexes the text of m's pages. The manifest is
@@ -455,6 +488,9 @@ func cmdRemove(args []string) error {
 	if err := fulltext.Delete(args[0]); err != nil {
 		return err
 	}
+	if err := history.Delete(args[0]); err != nil {
+		return err
+	}
 	fmt.Printf("removed %s\n", args[0])
 	return nil
 }
@@ -486,6 +522,9 @@ func cmdRefresh(args []string) error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	updated, err := recrawl(ctx, m)
+	if errors.Is(err, context.Canceled) {
+		return fmt.Errorf("stopped; %s is unchanged", name)
+	}
 	if err != nil {
 		return err
 	}
@@ -496,6 +535,9 @@ func cmdRefresh(args []string) error {
 		return err
 	}
 	fmt.Printf("refreshed %s — %d pages\n", name, len(updated.Pages))
+	if notice := limitNotice(updated); notice != "" {
+		fmt.Println(notice)
+	}
 	return indexText(ctx, updated, 0)
 }
 
@@ -503,7 +545,7 @@ func cmdRefresh(args []string) error {
 // A recorded renderer is dropped once pages extract well without it, and kept
 // otherwise (including when the direct probes fail to fetch).
 func recrawl(ctx context.Context, m *manifest.Manifest) (*manifest.Manifest, error) {
-	res, err := crawler.Crawl(ctx, m.BaseURL, m.CrawlOptions())
+	res, err := crawlShown(ctx, m.BaseURL, m.CrawlOptions())
 	if err != nil {
 		return nil, err
 	}

@@ -6,6 +6,21 @@ planned next is in the [roadmap](ROADMAP.md).
 
 Each section below is also published as that version's GitHub release notes.
 
+## v0.8.0 (22 December 2026)
+
+See what changed in the docs since you last read them.
+
+- **`pinax diff <name>`:** shows the pages that were added, removed or changed since the previous `pinax refresh`, with the lines that differ. Use `--since 2w` or `--since 2026-12-01` to look further back.
+- **`what_changed` for agents:** a new tool that gives your agent the same answer, so it can check what changed before an upgrade.
+- **Only real changes:** formatting, link addresses and edits repeated across many pages, such as a new footer, are left out.
+- **Fixed: adding some large sites never finished.** On a site without a page list and with more than about 1,000 links, `pinax add` could hang forever. `pinax init` and `pinax refresh` could too.
+- **Fixed: stopping a refresh could lose pages.** Pressing Ctrl-C while Pinax followed a site's links saved the few pages found so far as if they were the whole site. It now leaves your saved site as it was.
+- **Progress while following links:** Pinax now shows how many pages it has found, because this can take several minutes on a large site.
+- **No more silent page limit:** when Pinax stops following links at its 2,000-page limit, it now says that some pages may be missing and shows the command that gets more.
+- **Fixed: `pinax init` with no matches.** When none of a project's packages are in the catalog, it now says so and what to do next, instead of showing an empty list and an error.
+
+**When you upgrade:** history starts the next time each site is read. Run `pinax refresh <name>` once now, and changes will show from the refresh after that. It adds roughly 15% to the space a site's text index takes, and keeps about 180 days.
+
 ## v0.7.0 (22 December 2026)
 
 Docs for the versions your project uses, with one command.

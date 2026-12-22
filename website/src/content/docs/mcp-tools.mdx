@@ -1,11 +1,11 @@
 ---
 title: MCP tools
-description: The five tools Pinax exposes, their argument shapes, and what they return.
+description: The six tools Pinax exposes, their argument shapes, and what they return.
 section: reference
 order: 1
 ---
 
-A `pinax serve` instance exposes five MCP tools. Every tool except
+A `pinax serve` instance exposes six MCP tools. Every tool except
 `list_docs` accepts an optional `docs` argument to scope the call to a
 single manifest when more than one is loaded. Omit `docs` to fan out
 across every manifest.
@@ -135,6 +135,33 @@ with a note saying so.
 
 `get_page` is the only tool that hits the network at call time. The
 others read from local data.
+
+## `what_changed`
+
+```jsonc
+{
+  "name": "what_changed",
+  "arguments": {
+    "docs": "stripe",
+    "since": "2w",
+    "query": "webhook signature",
+  },
+}
+```
+
+Lists pages that were added, removed or changed between two times Pinax read
+the site, with the lines that differ under each heading. Useful for upgrades,
+or when code that used to work no longer matches the docs.
+
+All arguments are optional. `since` takes a date such as `2026-12-01`, or
+`48h`, `7d` or `2w` ago; without it, the latest reading is compared with the
+one before. `query` keeps pages whose address, title or changed text has all
+of its words. Long answers are shortened to 20 pages, and `url` shows every
+change on one page.
+
+It compares saved copies and doesn't fetch anything, so changes show up after
+`pinax refresh <name>`. See [`pinax diff`](/docs/cli#pinax-diff) for the same
+thing in a terminal.
 
 ## Error contract
 

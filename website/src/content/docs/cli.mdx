@@ -59,7 +59,7 @@ pinax add <url|catalog-name[@version]> \
 | ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `--name`               | derived | server name; defaults to the host or catalog key                                                                                        |
 | `--exclude`            | none    | repeatable substring filter applied to discovered URLs                                                                                  |
-| `--max-pages`          | none    | index at most N pages; without it, only the link crawl is capped, at 2000                                                               |
+| `--max-pages`          | none    | index at most N pages; without it, only the link crawl is capped, at 2000, and Pinax tells you if it stops there                                                               |
 | `--titles-only`        | off     | don't download page text; search covers titles and URLs only                                                                            |
 | `--concurrency`        | none    | parallel requests; by default 2 for the link crawl and 5 for page text                                                                  |
 | `--no-preflight`       | off     | skip the content density gate (see [Troubleshooting](/docs/troubleshooting))                                                            |
@@ -91,7 +91,7 @@ and how its pages were found. Sites without a text index are marked
 pinax remove <name>
 ```
 
-Deletes a manifest plus its search indexes. Leaves the page cache alone -
+Deletes a manifest plus its search indexes and page history. Leaves the page cache alone -
 clear that separately with `pinax cache clear`.
 
 ## `pinax refresh`
@@ -106,6 +106,24 @@ the site used a renderer but its pages can now be read directly, the
 renderer is dropped. It then downloads page text again, unless the site was
 added with `--titles-only`. `--rebuild-index` only regenerates the title index,
 without any network requests.
+
+## `pinax diff`
+
+```sh
+pinax diff <name> [--since WHEN] [--limit N]
+```
+
+Shows which pages were added, removed or changed since the previous
+`pinax refresh`, with the lines that differ. `--since` compares with an earlier
+moment: a date such as `2026-12-01`, or `48h`, `7d` or `2w` ago. `--limit` sets
+how many pages are shown (20 by default).
+
+Pinax compares the copies it saved when it read the site, so run
+`pinax refresh <name>` first to include the latest changes. History starts the
+first time v0.8 or later reads the site's text, and goes back about 180 days.
+Sites added with `--titles-only` have none. Changes to formatting or link
+addresses, and edits repeated across many pages such as a new footer, are left
+out.
 
 ## `pinax search`
 

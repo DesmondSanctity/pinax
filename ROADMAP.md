@@ -60,8 +60,8 @@ minutes.
 
 ## v0.8: What changed
 
-- [ ] Keep page history. The page cache currently overwrites old copies.
-- [ ] Add `pinax diff` and a `what_changed` MCP tool.
+- [x] Keep page history. The page cache overwrites old copies.
+- [x] Add `pinax diff` and a `what_changed` MCP tool.
 
 ## After v0.8: Easier to discover and install
 

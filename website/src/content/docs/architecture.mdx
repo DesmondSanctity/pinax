@@ -1,6 +1,6 @@
 ---
 title: Architecture
-description: How a URL becomes a manifest, and how a manifest becomes five MCP tools.
+description: How a URL becomes a manifest, and how a manifest becomes six MCP tools.
 section: reference
 order: 2
 ---
@@ -42,10 +42,11 @@ manifest.json ──▶ text index ──▶ mcp server ──▶ stdio / HTTP t
                                   search_pages
                                   get_section_pages
                                   get_page
+                                  what_changed
 ```
 
 `pinax serve` mounts every manifest under `~/.pinax/servers/` into a
-single MCP server. Four of the five tools serve from local data;
+single MCP server. Five of the six tools serve from local data;
 only `get_page` reaches the network.
 
 ### Tool call: `get_page` lifecycle
@@ -149,6 +150,15 @@ fall back to a BM25 index over titles and URLs, then to fuzzy matching.
 
 `cmd/pinax-eval` scores search against a fixed set of questions.
 
+## History
+
+Each time page text is read, pages that are new, different or gone are also
+recorded in `<name>.history.db`, compressed. It is a separate file because the
+text index can be deleted and rebuilt at any time. `pinax diff` and
+`what_changed` compare two readings, section by section. A page that couldn't
+be read is not reported as removed. Text only needed for changes from more than
+180 days ago is dropped.
+
 ## Serve
 
 The unified server lets one MCP configuration cover every docs site
@@ -166,6 +176,7 @@ internal/extractor/   HTML/Markdown → clean Markdown
 internal/manifest/    Atomic JSON manifests + title indexes
 internal/pagefetch/   Fetches one page as Markdown, for indexing and get_page
 internal/fulltext/    SQLite full-text index of page sections
+internal/history/     What pages said at each refresh, and how they differ
 internal/cache/       SQLite page cache (WAL, TTL applied at read time)
 internal/logger/      SQLite tool-call log + HTML log viewer
 internal/mcp/         MCP server, transport, tools, middleware

@@ -47,79 +47,75 @@ type bfs struct {
 	results  []Page
 }
 
+// run visits pages in the order their links were found until there are none left,
+// MaxPages is reached or ctx is done. The queue can grow without limit: a worker
+// that had to wait for room in it could never go on to make that room. A crawl
+// that is cut short returns an error, so that nobody takes the pages found until
+// then for the whole site.
 func (c *bfs) run(ctx context.Context, startURL string) ([]Page, error) {
-	concurrency := c.opts.Concurrency
-	if concurrency < 1 {
-		concurrency = 1
-	}
+	queue := []string{startURL}
+	c.visited[CanonicalURL(startURL)] = true
+	active := 0
+	changed := sync.NewCond(&c.mu)
 
-	queue := make(chan string, 1024)
-	var pending sync.WaitGroup
-
-	enqueue := func(u string) {
-		canonical := CanonicalURL(u)
+	work := func() {
 		c.mu.Lock()
-		if c.visited[canonical] || len(c.results) >= c.opts.MaxPages {
+		defer c.mu.Unlock()
+		for {
+			for len(queue) == 0 && active > 0 {
+				changed.Wait()
+			}
+			if len(queue) == 0 || len(c.results) >= c.opts.MaxPages || ctx.Err() != nil {
+				return
+			}
+			u := queue[0]
+			queue = queue[1:]
+			active++
 			c.mu.Unlock()
-			return
-		}
-		c.visited[canonical] = true
-		c.mu.Unlock()
-		pending.Add(1)
-		queue <- u
-	}
 
-	enqueue(startURL)
+			c.enforceDelay(u)
+			page, links, err := c.fetch(ctx, u)
+
+			c.mu.Lock()
+			active--
+			if err == nil && len(c.results) < c.opts.MaxPages {
+				c.results = append(c.results, *page)
+				queue = append(queue, c.unvisited(links)...)
+				if c.opts.Progress != nil {
+					c.opts.Progress(len(c.results))
+				}
+			}
+			changed.Broadcast()
+		}
+	}
 
 	var workers sync.WaitGroup
-	for i := 0; i < concurrency; i++ {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
-			for u := range queue {
-				func() {
-					defer pending.Done()
-					if ctx.Err() != nil {
-						return
-					}
-					c.mu.Lock()
-					if len(c.results) >= c.opts.MaxPages {
-						c.mu.Unlock()
-						return
-					}
-					c.mu.Unlock()
-
-					c.enforceDelay(u)
-					page, links, err := c.fetch(ctx, u)
-					if err != nil {
-						return
-					}
-
-					c.mu.Lock()
-					if len(c.results) < c.opts.MaxPages {
-						c.results = append(c.results, *page)
-					}
-					c.mu.Unlock()
-
-					for _, link := range links {
-						if !c.isSameHost(link) || !inScope(link, c.opts.Scope) || IsExcluded(link) || matchesExclude(link, c.opts.ExcludePaths) {
-							continue
-						}
-						enqueue(link)
-					}
-				}()
-			}
-		}()
+	for range max(c.opts.Concurrency, 1) {
+		workers.Go(work)
 	}
-
-	pending.Wait()
-	close(queue)
 	workers.Wait()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return c.results, nil
+}
 
-	c.mu.Lock()
-	out := c.results
-	c.mu.Unlock()
-	return out, nil
+// unvisited returns the links that belong to the crawl and haven't been queued
+// before, and marks them as queued. The caller must hold c.mu.
+func (c *bfs) unvisited(links []string) []string {
+	var out []string
+	for _, link := range links {
+		if !c.isSameHost(link) || !inScope(link, c.opts.Scope) || IsExcluded(link) || matchesExclude(link, c.opts.ExcludePaths) {
+			continue
+		}
+		canonical := CanonicalURL(link)
+		if c.visited[canonical] {
+			continue
+		}
+		c.visited[canonical] = true
+		out = append(out, link)
+	}
+	return out
 }
 
 func (c *bfs) enforceDelay(pageURL string) {
