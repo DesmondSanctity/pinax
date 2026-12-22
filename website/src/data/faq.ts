@@ -18,11 +18,11 @@ export const faq: readonly FaqItem[] = [
   },
   {
     q: "Which docs sites work? Which don't?",
-    a: 'Two tiers. Anything with a sitemap.xml or llms.txt that renders real HTML on the server works out of the box, and most popular dev docs land here. JS-heavy sites (Mintlify, ReadMe.io, framework SPAs) work via the built-in renderer once you set JINA_API_KEY. The catalog page lists the sites we know index cleanly today; any URL with /, . or :// is a valid add target.',
+    a: 'Two tiers. Anything with a sitemap.xml or llms.txt that renders real HTML on the server works out of the box, and most popular dev docs land here. That includes many Next.js, Mintlify and ReadMe.io docs. Sites that only load their content in the browser work via the built-in renderer once you set JINA_API_KEY. The catalog page lists the sites we know index cleanly today; any URL with /, . or :// is a valid add target.',
   },
   {
-    q: 'What about JS-heavy docs sites like Mintlify, ReadMe.io, or SPAs?',
-    a: 'v0.5 added a pluggable renderer. When pinax add sees a page that is too sparse to be real static HTML, it automatically re-fetches via Jina Reader and records the choice in the manifest so pinax serve keeps using it. Bring your own free key from https://jina.ai/reader and export JINA_API_KEY (or set it in your MCP client env block). Pinax intentionally does not ship a shared key, so your rate limit stays yours and no ToS is bent. Prefer to skip SPAs? Pass --renderer=off.',
+    q: 'What about JS-heavy docs sites and SPAs?',
+    a: 'Many need no setup: Pinax asks for Markdown first and can read the content Next.js streams into the HTML. For sites that only load their content in the browser, there is a pluggable renderer. When pinax add sees a page that is too sparse to be real static HTML, it automatically re-fetches via Jina Reader and records the choice in the manifest so pinax serve keeps using it. Bring your own free key from https://jina.ai/reader and export JINA_API_KEY (or set it in your MCP client env block). Pinax intentionally does not ship a shared key, so your rate limit stays yours and no ToS is bent. Prefer to skip SPAs? Pass --renderer=off.',
   },
   {
     q: "How do I add a docs site that isn't in the catalog?",

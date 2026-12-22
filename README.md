@@ -254,7 +254,7 @@ make test-integration # build-tag-gated network tests
 
 - JS-rendered sites without a usable `llms.txt`/sitemap need the renderer
   (see below). Pinax auto-detects and escalates; with `JINA_API_KEY` set,
-  SPAs like `docs.mono.co` work transparently.
+  they work transparently.
 - `search_pages` is a token-AND substring match with a fuzzy fallback for
   typos.
 - No scheduled re-crawl — use `pinax refresh <name>`, and `pinax doctor`
@@ -263,8 +263,9 @@ make test-integration # build-tag-gated network tests
 
 ### JavaScript SPA support (renderer)
 
-Some docs sites (`docs.mono.co`, most ReadMe.io, some Mintlify) only paint
-their content after JavaScript runs — a plain HTTP fetch returns an empty
+Many JavaScript docs sites work with no setup: Pinax asks for Markdown first,
+and it can read the content that Next.js streams into the HTML. A few sites
+only load their content in the browser — a plain HTTP fetch returns an empty
 shell. Pinax detects this during `pinax add` and can route those pages
 through a JS renderer instead of refusing.
 
@@ -277,13 +278,7 @@ info required:
 # One-time: get a free key and put it in your shell profile
 export JINA_API_KEY=jina_...        # https://jina.ai/reader → "API Keys"
 
-pinax add https://docs.mono.co/docs
-# crawling https://docs.mono.co/docs ...
-# discovered 82 pages via llmstxt in 1.3s
-# running content-density check ... sampled 20, mean prose 85 chars, mean ratio 0.001
-# site is a JavaScript SPA — will route through renderer 'jina' (~1m16s for 82 pages).
-# re-checking via renderer 'jina' ... sampled 20, mean prose 7924 chars
-# renderer 'jina' rescued the site — manifest will route page fetches through it.
+pinax add https://docs.example.com
 ```
 
 Add the `export` line to `~/.zshrc` (or `~/.bashrc`) so it persists.
@@ -317,6 +312,9 @@ Flags on `pinax add`:
 --renderer=auto|jina|off        default auto (escalate on shell detection)
 --render-concurrency=N          default 8 workers
 ```
+
+`pinax refresh <name>` re-checks the site and stops using the renderer once
+pages can be read directly.
 
 Use `--renderer=off` if you'd rather have pinax refuse SPA sites than send
 any URL to a third-party service.

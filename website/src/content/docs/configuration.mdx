@@ -46,8 +46,9 @@ PINAX_LOG_LEVEL=debug pinax serve --http
 
 ## JS renderer (v0.5+)
 
-Some docs sites (`docs.mono.co`, most ReadMe.io, some Mintlify) only
-paint their content after JavaScript runs. Pinax detects this at the
+Many JavaScript docs sites work with no setup: Pinax asks for Markdown
+first, and from v0.5.1 it can read the content that Next.js streams into
+the HTML. A few sites only load their content in the browser. Pinax detects this at the
 content-density preflight and can route those pages through a JS
 renderer instead of refusing.
 
@@ -59,7 +60,7 @@ your own key:
 # One-time setup - persist in ~/.zshrc or ~/.bashrc
 export JINA_API_KEY=jina_...     # https://jina.ai/reader
 
-pinax add https://docs.mono.co/docs
+pinax add https://docs.example.com
 ```
 
 ### Why BYO instead of a bundled key
@@ -86,6 +87,9 @@ adding an `env` block to `claude_desktop_config.json`; every client page
 [Cursor](/docs/clients/cursor#js-rendered-sites), etc.) shows the exact
 shape.
 
+From v0.5.1, `pinax refresh <name>` re-checks the site and stops using
+the renderer once pages can be read directly.
+
 When the key is missing at runtime, `get_page` returns a structured
 `RENDERER_UNAVAILABLE` error with a suggestion the agent can act on.
 
@@ -109,15 +113,18 @@ The cache is safe to delete by hand; Pinax will rebuild it on the next
 When `pinax add <url>` is too aggressive or too thin for your docs site:
 
 ```sh
-pinax add <url> --max-pages 800            # raise the crawl ceiling
-pinax add <url> --exclude '/blog/' --exclude '/legal/'   # skip prefixes
+pinax add <url> --max-pages 800            # index at most 800 pages
+pinax add <url> --exclude '/blog/' --exclude '/legal/'   # skip matching URLs
 pinax add <url> --no-preflight             # bypass the density gate
 ```
+
+`pinax refresh` reuses `--max-pages` and `--exclude` from v0.5.1 on. Re-add
+older manifests once to record them.
 
 `--no-preflight` is the escape hatch for sites that fail the content
 density check but you want indexed anyway. The check is documented in
 [Troubleshooting](/docs/troubleshooting).
 
-For JS-rendered SPAs (Mintlify, ReadMe.io, custom React docs) don't use
+For docs that only load in the browser, don't use
 `--no-preflight` - use the renderer instead. See
 [JS renderer](#js-renderer-v05) above.

@@ -90,10 +90,11 @@ non-empty page list:
 2. **Sitemap parse.** Walks every URL declared in `/sitemap.xml` (and any
    referenced sitemap indexes), filtered by the host.
 3. **Bounded BFS.** Starts at the homepage, follows in-host links breadth-
-   first up to `--max-pages` (default 1500), respects `--exclude` filters,
-   bails on JS-heavy pages.
+   first up to `--max-pages` (default 2000), bails on
+   JS-heavy pages.
 
-All three strategies feed the same downstream pipeline. The crawler
+`--exclude` and `--max-pages` apply to whichever strategy fires. All three
+feed the same downstream pipeline. The crawler
 records which strategy fired in the manifest so `pinax doctor` can warn
 when a BFS-derived manifest has thin pages.
 
