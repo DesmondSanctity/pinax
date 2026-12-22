@@ -122,14 +122,15 @@ pinax catalog refresh   # fetch the latest catalog.json
 
 ## `pinax config claude`
 
-Print a ready-to-paste Claude config snippet:
+Print how to connect Pinax to Claude Code and Claude Desktop. It changes nothing
+unless you pass `--project`:
 
 ```sh
 pinax config claude [--project] [--split] [--force]
 ```
 
-| Flag        | What it does                                                                        |
-| ----------- | ----------------------------------------------------------------------------------- |
-| `--project` | scope the snippet to the current project's `.mcp.json` instead of the global config |
-| `--split`   | write one entry per manifest instead of a single unified server                     |
-| `--force`   | overwrite an existing entry of the same name                                        |
+| Flag        | What it does                                                    |
+| ----------- | --------------------------------------------------------------- |
+| `--project` | write the config to `.mcp.json` in the current folder           |
+| `--split`   | write one entry per manifest instead of a single unified server |
+| `--force`   | with `--project`, overwrite an existing `.mcp.json`             |

@@ -810,6 +810,15 @@ func newConfigClaudeFlags() (*flag.FlagSet, *bool, *bool, *bool) {
 	return fs, project, split, force
 }
 
+// claudeDesktopConfig returns where Claude Desktop keeps its settings.
+func claudeDesktopConfig() string {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "claude_desktop_config.json"
+	}
+	return filepath.Join(dir, "Claude", "claude_desktop_config.json")
+}
+
 func configClaude(project, split, force bool) error {
 	names, err := manifest.List()
 	if err != nil {
@@ -851,8 +860,15 @@ func configClaude(project, split, force bool) error {
 		fmt.Printf("wrote %s\n", path)
 		return nil
 	}
-	fmt.Println("# Add the mcpServers block to ~/Library/Application Support/Claude/claude_desktop_config.json")
-	fmt.Print(sb.String())
+	fmt.Print("Nothing has been changed yet. Connect Pinax to the app you use:\n\nClaude Code: run\n\n")
+	if split {
+		for _, n := range names {
+			fmt.Printf("  claude mcp add --scope user %s -- \"%s\" serve %s\n", n, exe, n)
+		}
+	} else {
+		fmt.Printf("  claude mcp add --scope user pinax -- \"%s\" serve\n", exe)
+	}
+	fmt.Printf("\nClaude Desktop: add this to %s, then restart the app\n\n%s", claudeDesktopConfig(), sb.String())
 	return nil
 }
 
