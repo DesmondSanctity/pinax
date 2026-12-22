@@ -5,7 +5,7 @@ deployed at https://pinax.dev. See `../docs/SITE_PLAN.md` for the build plan.
 
 ## Stack
 
-- **Astro 5** — content-first, near-zero JS by default
+- **Astro 7** — content-first, near-zero JS by default
 - **Tailwind CSS v4** — CSS-first config via `@theme` in `src/styles/tokens.css`
 - **Svelte 5** — used only for client islands (copy button, catalog filter)
 - **MDX + content collections** — docs authored in `src/content/docs/`
@@ -28,8 +28,8 @@ pnpm preview
 src/
   layouts/       BaseLayout, MarketingLayout, DocsLayout
   components/    nav/, marketing/, docs/, primitives/, icons/
+  content.config.ts  zod schema for the docs collection
   content/
-    config.ts    zod schema for the docs collection
     docs/        MDX pages mirroring /docs IA
   data/          catalog.ts (imports ../../internal/catalog/catalog.json), clients.ts
   lib/           site.ts, seo.ts
