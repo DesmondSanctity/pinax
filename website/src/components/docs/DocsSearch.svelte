@@ -43,7 +43,7 @@
     unavailable = false;
     const search = await pagefind.search(q);
     const data = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
-    results = data;
+    results = data.map((r) => ({ ...r, url: r.url.replace(/\.html$/, '') }));
     loading = false;
   }
 

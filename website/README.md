@@ -38,7 +38,7 @@ src/
   lib/           site.ts, seo.ts
   pages/         index.astro, catalog.astro, docs/, 404.astro
   styles/        globals.css, tokens.css
-public/          install.md, favicon.svg, og.png, assets/
+public/          install.md, robots.txt, _redirects, icons, og.png and og/ (social images)
 ```
 
 The catalog page imports `../../../internal/catalog/catalog.json` directly,
@@ -58,3 +58,12 @@ main README the same.
 
 Cloudflare Pages, build command `pnpm install --frozen-lockfile && pnpm build`,
 output directory `dist/`. PR previews enabled.
+
+## Search and social previews
+
+Each page has its own title, description and social image, and `tests/seo.spec.ts`
+checks that they exist. After adding a docs page, or changing its title or
+description, run `pnpm run og:render` to redraw the images.
+
+`/llms.txt` lists the docs for agents and links to a Markdown copy of each page.
+Both are generated from the same files as the website.

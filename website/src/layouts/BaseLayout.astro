@@ -1,20 +1,23 @@
 ---
 import '~/styles/globals.css';
 import { buildSeo, softwareApplicationJsonLd } from '~/lib/seo';
+import { pagePath, site } from '~/lib/site';
 import TopNav from '~/components/nav/TopNav.astro';
 import Footer from '~/components/nav/Footer.astro';
 
 type Props = {
   title?: string | undefined;
   description?: string | undefined;
-  path?: string | undefined;
+  image?: string | undefined;
+  jsonLd?: object | undefined;
+  noindex?: boolean | undefined;
 };
 
-const { title, description, path = Astro.url.pathname } = Astro.props;
+const path = pagePath(Astro.url);
+const { title, description, image, noindex, jsonLd } = Astro.props;
 
-const seo = buildSeo({ title, description, path });
-const isHome = Astro.url.pathname === '/';
-const jsonLd = isHome ? JSON.stringify(softwareApplicationJsonLd()) : null;
+const seo = buildSeo({ title, description, path, image });
+const structured = path === '/' ? softwareApplicationJsonLd() : jsonLd;
 ---
 
 <!doctype html>
@@ -25,17 +28,22 @@ const jsonLd = isHome ? JSON.stringify(softwareApplicationJsonLd()) : null;
     <meta name="theme-color" content="#ffffff" />
     <title>{seo.title}</title>
     <meta name="description" content={seo.description} />
-    <link rel="canonical" href={seo.canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={seo.canonical} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={seo.title} />
     <meta property="og:description" content={seo.description} />
     <meta property="og:url" content={seo.canonical} />
     <meta property="og:image" content={seo.ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={seo.title} />
     <meta name="twitter:card" content="summary_large_image" />
 
-    {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
+    {structured && <script type="application/ld+json" set:html={JSON.stringify(structured)} />}
   </head>
   <body class="flex min-h-screen flex-col">
     <TopNav />

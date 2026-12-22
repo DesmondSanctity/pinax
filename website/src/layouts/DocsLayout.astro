@@ -8,6 +8,7 @@ import EditOnGitHub from '~/components/docs/EditOnGitHub.astro';
 import PrevNext from '~/components/docs/PrevNext.astro';
 import DocsSearch from '~/components/docs/DocsSearch.svelte';
 import { groupForSlug } from '~/data/docsNav';
+import { breadcrumbJsonLd } from '~/lib/seo';
 
 type Props = {
   title: string;
@@ -18,9 +19,15 @@ type Props = {
 
 const { title, description, slug, headings } = Astro.props;
 const group = groupForSlug(slug);
+const pageTitle = group === 'Clients' ? `Set up Pinax in ${title}` : `${title} — Pinax docs`;
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout
+  title={pageTitle}
+  description={description}
+  image={`/og/docs/${slug}.png`}
+  jsonLd={breadcrumbJsonLd(title, slug)}
+>
   <div
     class="container-page grid grid-cols-1 gap-x-16 gap-y-8 pt-6 pb-20 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,680px)_180px] xl:justify-between"
   >

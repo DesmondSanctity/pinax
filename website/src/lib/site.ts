@@ -12,6 +12,11 @@ export const site = {
 /** What people paste into their agent. The steps it follows are in public/install.md. */
 export const installPrompt = `Install Pinax by following ${site.url}/install.md. Add the docs for this project and connect yourself to it.`;
 
+/** The address of the page being built, without the .html of its file. */
+export function pagePath(url: URL): string {
+  return url.pathname.replace(/(\/index)?\.html$/, '') || '/';
+}
+
 export const nav = {
   top: [
     { label: 'Docs', href: '/docs/quick-start' },

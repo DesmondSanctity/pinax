@@ -1,7 +1,8 @@
 ---
+import { pagePath } from '~/lib/site';
 import { docsGroups } from '~/data/docsNav';
 
-const path = Astro.url.pathname;
+const path = pagePath(Astro.url);
 ---
 
 <nav aria-label="Docs navigation">

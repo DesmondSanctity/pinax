@@ -1,9 +1,9 @@
 ---
 import { Icon } from 'astro-icon/components';
 import Logo from '~/components/icons/Logo.astro';
-import { nav, site } from '~/lib/site';
+import { nav, site, pagePath } from '~/lib/site';
 
-const area = Astro.url.pathname.split('/')[1];
+const area = pagePath(Astro.url).split('/')[1];
 
 async function getStars(): Promise<number | null> {
   try {
