@@ -57,7 +57,7 @@ jobs:
             # Mirror cmd/pinax.deriveName: strip scheme + path, dots -> dashes.
             name=$(echo "$url" | sed -E 's#^https?://##; s#/.*##; s#\.#-#g')
             echo "::group::$url ($platform)"
-            if ! ./pinax add "$url" 2>&1 | tee "reports/add-$i.log"; then
+            if ! ./pinax add "$url" --titles-only 2>&1 | tee "reports/add-$i.log"; then
               echo "::error::pinax add failed for $url"
               failures+=("$url|add failed|see reports/add-$i.log")
               echo "::endgroup::"

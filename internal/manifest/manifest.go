@@ -17,7 +17,8 @@ import (
 // Manifest describes a single pinax server: the source URL list and metadata.
 //
 // Excludes and MaxPages record the --exclude and --max-pages flags given to
-// `pinax add`, so later crawls reproduce the same page set.
+// `pinax add`, so later crawls reproduce the same page set. TitlesOnly records
+// --titles-only: page text is not downloaded or searched.
 type Manifest struct {
 	Name      string         `json:"name"`
 	BaseURL   string         `json:"baseUrl"`
@@ -31,6 +32,8 @@ type Manifest struct {
 	Renderer string   `json:"renderer,omitempty"`
 	Excludes []string `json:"excludes,omitempty"`
 	MaxPages int      `json:"maxPages,omitempty"`
+
+	TitlesOnly bool `json:"titlesOnly,omitempty"`
 }
 
 // CrawlOptions returns the options for re-crawling m the way it was added.
