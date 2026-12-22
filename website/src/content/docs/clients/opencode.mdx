@@ -1,0 +1,74 @@
+---
+title: OpenCode
+description: Connect Pinax to OpenCode, for one project or all of them.
+section: clients
+order: 3
+---
+
+OpenCode reads MCP servers from one of two JSON files:
+
+- Global: `~/.config/opencode/opencode.json`
+- Project: `opencode.json` at the repo root
+
+## Set up one project
+
+If the project has an `opencode.json`, run this in its folder:
+
+```sh
+pinax init
+```
+
+It adds the docs for the versions the project uses and connects OpenCode to just
+those. The rest of the file is kept.
+
+## Set up every project
+
+Add a docs site:
+
+```sh
+pinax add stripe
+```
+
+Then add Pinax to the global file:
+
+```jsonc
+{
+  "mcp": {
+    "pinax": {
+      "type": "local",
+      "command": ["pinax", "serve"],
+      "enabled": true,
+    },
+  },
+}
+```
+
+`command` is a list here, unlike in most other clients. Pin a single docs site with
+`["pinax", "serve", "stripe"]`.
+
+### JS-rendered sites
+
+If any manifest was indexed with `renderer: jina` (see
+[Configuration → JS renderer](/docs/configuration#js-renderer-v05)),
+add your key to the entry:
+
+```jsonc
+"environment": { "JINA_API_KEY": "jina_..." }
+```
+
+Without it, `get_page` calls to those sites return a `RENDERER_UNAVAILABLE` error.
+
+## Check it
+
+```sh
+opencode mcp list
+```
+
+It should show `pinax` as connected. Restart OpenCode if it was open, then ask:
+
+> Use pinax to find how to verify a Stripe webhook signature.
+
+## Troubleshooting
+
+- If `pinax` can't be found, replace it with the full path from `which pinax`.
+- After upgrading Pinax, restart OpenCode so it uses the new version.

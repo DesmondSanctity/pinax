@@ -20,6 +20,7 @@ export const docsGroups: readonly DocsGroup[] = [
       { label: 'Claude Desktop', slug: 'clients/claude-desktop' },
       { label: 'Claude Code', slug: 'clients/claude-code' },
       { label: 'Cursor', slug: 'clients/cursor' },
+      { label: 'OpenCode', slug: 'clients/opencode' },
       { label: 'Windsurf', slug: 'clients/windsurf' },
       { label: 'Cline', slug: 'clients/cline' },
       { label: 'GitHub Copilot', slug: 'clients/copilot' },

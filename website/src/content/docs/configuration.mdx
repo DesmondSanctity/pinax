@@ -1,12 +1,12 @@
 ---
 title: Configuration
-description: Where Pinax stores manifests, caches, logs, and how to override defaults via environment variables.
+description: Where Pinax keeps its files, the environment variables it reads, and how to tune a crawl.
 section: guides
 order: 3
 ---
 
-Pinax keeps everything under a single directory in `$HOME` and leans on
-environment variables for the few things that need to vary per machine.
+Pinax keeps everything in `~/.pinax`. There is no config file: a few settings
+come from environment variables, and the rest are command flags.
 
 ## `~/.pinax/` layout
 
@@ -24,26 +24,22 @@ environment variables for the few things that need to vary per machine.
 
 - Manifests are written atomically - a half-completed `pinax add` never
   corrupts the on-disk state.
-- The page cache is read with TTLs applied at read time, so you can hand-
-  edit `cache.db` if you want to invalidate everything (`pinax cache clear`
-  is the supported route).
+- Pages in the cache are used for 24 hours, then fetched again. Clear them sooner
+  with `pinax cache clear`. A running server also remembers the pages it has read until
+  it restarts.
+- `calls.db` holds the arguments your agent sent and the start of each answer.
+  You can clear it from the log UI.
 
 ## Environment variables
 
-| Variable            | Default                      | What it does                                                                          |
-| ------------------- | ---------------------------- | ------------------------------------------------------------------------------------- |
-| `PINAX_HOME`        | `$HOME/.pinax`               | root directory for everything Pinax stores                                            |
-| `PINAX_CATALOG_URL` | GitHub `main`'s catalog.json | where `pinax catalog refresh` fetches from                                            |
-| `PINAX_USER_AGENT`  | `pinax/<version>`            | overrides the User-Agent on outbound HTTP requests                                    |
-| `PINAX_CACHE_TTL`   | `24h`                        | TTL applied to entries in the page cache                                              |
-| `PINAX_LOG_LEVEL`   | `info`                       | one of `debug`, `info`, `warn`, `error`                                               |
-| `JINA_API_KEY`      | unset                        | required for JS-rendered SPA sites (v0.5+); see [JS renderer](#js-renderer-v05) below |
+| Variable                 | Default                      | What it does                                                                       |
+| ------------------------ | ---------------------------- | ---------------------------------------------------------------------------------- |
+| `PINAX_CATALOG_URL`      | GitHub `main`'s catalog.json | where `pinax catalog refresh` fetches from                                         |
+| `JINA_API_KEY`           | unset                        | needed for docs that only load in the browser; see [JS renderer](#js-renderer-v05) |
+| `GOPRIVATE`, `GONOPROXY` | from your Go settings        | Go modules whose names `pinax init` never sends to pkg.go.dev                      |
+| `NO_COLOR`               | unset                        | turns off colour in the terminal                                                   |
 
-All values can also be set per-invocation with the usual shell prefix:
-
-```sh
-PINAX_LOG_LEVEL=debug pinax serve --http
-```
+Pinax also reads `GOPRIVATE` and `GONOPROXY` when they were set with `go env -w`.
 
 ## JS renderer (v0.5+)
 
@@ -102,8 +98,8 @@ to `pinax add`. SPA sites will refuse instead of escalating.
 ## Cache control
 
 ```sh
-pinax cache clear                  # wipes the page cache
-pinax cache clear --older-than 7d  # only entries last fetched > 7d ago
+pinax cache clear                    # wipes the page cache
+pinax cache clear --older-than 168h  # only pages fetched over a week ago
 ```
 
 The cache is safe to delete by hand; Pinax will rebuild it on the next

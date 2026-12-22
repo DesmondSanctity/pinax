@@ -1,6 +1,6 @@
 ---
 title: Serve
-description: stdio vs HTTP, the log viewer, port and host options.
+description: stdio vs HTTP, the log viewer, and choosing which docs to share.
 section: guides
 order: 2
 ---
@@ -47,24 +47,31 @@ Three endpoints are mounted:
 - `http://localhost:8423/mcp` - Streamable HTTP MCP endpoint.
 - `http://localhost:8423/sse` - legacy SSE endpoint for older clients.
 
+`http://localhost:8423/health` answers `ok` while the server is running.
+
 Use HTTP mode when you want to watch what an agent is actually doing.
-The log UI keeps history per-manifest and refreshes live.
+The log UI refreshes live, and also shows calls made over stdio, since both are
+saved in the same log.
 
-### Bind options
+### Options
 
-| Flag     | Default     | What it does                               |
-| -------- | ----------- | ------------------------------------------ |
-| `--http` | off         | switches from stdio to HTTP transport      |
-| `--port` | `8423`      | TCP port for the HTTP listener             |
-| `--host` | `127.0.0.1` | bind address - keep on loopback by default |
+| Flag     | Default | What it does                          |
+| -------- | ------- | ------------------------------------- |
+| `--http` | off     | switches from stdio to HTTP transport |
+| `--port` | `8080`  | TCP port for the HTTP listener        |
 
-The MCP endpoints don't authenticate, so binding to anything other than
-`127.0.0.1` makes your indexed docs queryable by anyone on the network.
+**HTTP mode is open to your network.** It listens on every network interface and
+has no login, so other devices on the same network can search your docs, and read
+or clear the log. Use it on a network you trust, or block the port with a
+firewall. The default stdio mode opens no port.
 
 ## Unified mode
 
-In a single `pinax serve` call every tool takes an optional `docs`
-argument that scopes the call to one manifest. Omitting it searches across
-every loaded site at once. Call `list_docs` to discover what's loaded.
+With several sites loaded, `search_pages` searches all of them at once unless you
+pass `docs`. `list_sections`, `get_section_pages` and `what_changed` look at one
+site, so they need `docs`. `list_docs` shows the names.
+
+Sites you add or refresh while the server is running are picked up without a
+restart.
 
 See [MCP tools](/docs/mcp-tools) for the full tool contracts.

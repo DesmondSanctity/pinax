@@ -5,8 +5,7 @@ section: reference
 order: 0
 ---
 
-Run `pinax --help` for an interactive version of this page. Everything
-below is captured from the same help text the binary ships with.
+Run `pinax help` for a summary, or `pinax help <command>` for one command.
 
 ## `pinax init`
 
@@ -48,7 +47,8 @@ still being read at that point, and stopping it is safe.
 
 ## `pinax add`
 
-Index a new docs site by name (from the catalog) or by URL.
+Index a docs site by name (from the catalog) or by URL. Adding a name you already
+have replaces it.
 
 ```sh
 pinax add <url|catalog-name[@version]> \
@@ -66,7 +66,7 @@ pinax add <url|catalog-name[@version]> \
 | ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `--name`               | derived | server name; defaults to the host or catalog key                                                                                        |
 | `--exclude`            | none    | repeatable substring filter applied to discovered URLs                                                                                  |
-| `--max-pages`          | none    | index at most N pages; without it, only the link crawl is capped, at 2000, and Pinax tells you if it stops there                                                               |
+| `--max-pages`          | none    | index at most N pages; without it, only the link crawl is capped, at 2000, and Pinax tells you if it stops there                        |
 | `--titles-only`        | off     | don't download page text; search covers titles and URLs only                                                                            |
 | `--concurrency`        | none    | parallel requests; by default 2 for the link crawl and 5 for page text                                                                  |
 | `--no-preflight`       | off     | skip the content density gate (see [Troubleshooting](/docs/troubleshooting))                                                            |
@@ -138,32 +138,36 @@ out.
 
 ## `pinax search`
 
-Out-of-band search, mostly for debugging:
+```sh
+pinax search <name> <query> [--limit N]
+```
+
+Searches one site the way the `search_pages` MCP tool does, and prints the
+results. `--limit` is 10 by default.
 
 ```sh
 pinax search stripe "payment intent"
 ```
 
-Hits the same code path as the `search_pages` MCP tool, but prints to
-stdout instead of returning JSON.
-
 ## `pinax doctor`
 
 ```sh
-pinax doctor [<name>...] [--json]
+pinax doctor <name> [--json]
 ```
 
-Reports drift, thin pages, and broken section anchors for one, several,
-or all manifests. Output is human-readable by default; `--json` is meant
-for scripting.
+Looks for the site's pages again and compares them with what you have. It reports
+a large change in the number of pages, a change in how they were found, and pages
+with too little text. Nothing is changed: run `pinax refresh` for that. `--json`
+is for scripts and bug reports, and the exit code is 1 when something is wrong.
 
 ## `pinax serve`
 
 ```sh
-pinax serve [<name>] [--http] [--port N] [--host HOST]
+pinax serve [<name> ...] [--http] [--port N]
 ```
 
-Runs the MCP server. See [Serve](/docs/serve) for the full transport
+Runs the MCP server, for every site or just the ones you name. `--port` is 8080 by
+default. See [Serve](/docs/serve) for the full transport
 discussion.
 
 ## `pinax cache`
@@ -172,8 +176,8 @@ discussion.
 pinax cache clear [--older-than DURATION]
 ```
 
-Wipes the SQLite page cache. `--older-than 24h` only evicts entries last
-fetched more than 24 hours ago.
+Clears the page cache. `--older-than 24h` clears only pages fetched more than 24
+hours ago. Use hours or minutes: `168h` for a week, not `7d`.
 
 ## `pinax catalog`
 

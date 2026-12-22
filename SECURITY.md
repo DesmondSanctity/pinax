@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Pinax is pre-1.0. Only the `main` branch receives security fixes.
+Pinax is pre-1.0. Fixes go into the next release, so please use the latest one.
 
 ## Reporting a vulnerability
 
@@ -26,7 +26,7 @@ In scope:
 
 - The `pinax` binary and everything under `internal/`
 - The HTTP transport, log viewer, and tool middleware
-- The on-disk format of `~/.pinax/` (manifests, page cache, log store)
+- The on-disk format of `~/.pinax/` (manifests, search indexes, page history, page cache, log store)
 
 Out of scope:
 
@@ -40,8 +40,13 @@ Out of scope:
 - Pinax makes outbound HTTP requests to whatever URL you ask it to crawl.
   Treat `pinax add` like any other tool that performs URL fetches — do not
   hand it untrusted input on a host with privileged network access.
-- The HTTP server (`pinax serve --http`) binds to `localhost` by default and
-  has no authentication. Do not expose it on a public interface without a
-  reverse proxy that handles auth.
-- Cached pages and tool-call logs are written to `~/.pinax/`. If you run on
+- The HTTP server (`pinax serve --http`) listens on every network interface and
+  has no authentication. Anyone who can reach the port can search your docs, and
+  read or clear the tool-call log. Block the port with a firewall on networks you
+  don't trust. The default stdio mode opens no port.
+- `pinax init` sends the names and versions of Go modules to pkg.go.dev after you
+  agree. Modules covered by `GOPRIVATE` or `GONOPROXY` are never sent.
+- With `JINA_API_KEY` set, the addresses of pages that need a renderer are sent to
+  Jina Reader. Pass `--renderer=off` to `pinax add` to prevent that.
+- Page text, its history and tool-call logs are written to `~/.pinax/`. If you run on
   a multi-user host, ensure the directory permissions are appropriate.
