@@ -62,7 +62,7 @@ go install github.com/desmondsanctity/pinax/cmd/pinax@latest
 
 ### From source
 
-Requires Go 1.25 or newer.
+Requires Go 1.26 or newer.
 
 ```sh
 git clone https://github.com/desmondsanctity/pinax.git
@@ -243,7 +243,7 @@ internal/doctor/    Health diagnosis used by `pinax doctor`
 ```sh
 make build           # build ./bin/pinax
 make test            # go test -race ./...
-make lint            # golangci-lint (requires Go 1.25+)
+make lint            # golangci-lint (requires Go 1.26+)
 make vulncheck       # govulncheck
 make vet             # go vet ./...
 make fmt             # gofmt -s -w .
