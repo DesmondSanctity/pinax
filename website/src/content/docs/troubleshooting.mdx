@@ -39,16 +39,16 @@ From **v0.5**, Pinax detects this at the content-density preflight and
 automatically escalates to a JS renderer:
 
 ```sh
-# Get a free API key first (no credit card, personal 500 RPM quota)
+# Get a free API key first
 export JINA_API_KEY=jina_...     # https://jina.ai/reader
 pinax add https://docs.example.com
 # > site is a JavaScript SPA - will route through renderer 'jina' (~1m16s for 82 pages).
 # > renderer 'jina' rescued the site - manifest will route page fetches through it.
 ```
 
-The renderer is [Jina Reader](https://r.jina.ai). Pinax is **BYO key** -
-see [Configuration → JS renderer](/docs/configuration#js-renderer-v05)
-for why (extractable binaries, shared quota, ToS) and the one-line setup.
+The renderer is [Jina Reader](https://jina.ai/reader), and you bring your own
+key. See [Configuration → JS renderer](/docs/configuration#js-renderer-v05) for
+the setup and the limits of a free key.
 
 The chosen renderer is written into the manifest, so `pinax serve` and
 the `get_page` MCP tool route through it too. You need `JINA_API_KEY` in

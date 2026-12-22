@@ -49,9 +49,8 @@ the HTML. A few sites only load their content in the browser. Pinax detects this
 content-density preflight and can route those pages through a JS
 renderer instead of refusing.
 
-The built-in renderer uses [Jina Reader](https://r.jina.ai). It's free
-for personal use (500 RPM per account, no credit card), but you bring
-your own key:
+The built-in renderer uses [Jina Reader](https://jina.ai/reader), and you
+bring your own key:
 
 ```sh
 # One-time setup - persist in ~/.zshrc or ~/.bashrc
@@ -60,19 +59,15 @@ export JINA_API_KEY=jina_...     # https://jina.ai/reader
 pinax add https://docs.example.com
 ```
 
+A free key allows 500 requests a minute and comes with 10 million tokens. Each
+page uses tokens according to its length, and you buy more when they run out.
+Jina marks the free tokens as non-commercial use only, so check
+[its terms and pricing](https://jina.ai/reader) before using them for work.
+
 ### Why BYO instead of a bundled key
 
-Every serious CLI that touches a paid API does BYO (`gh auth login`,
-`OPENAI_API_KEY`, `AWS_ACCESS_KEY_ID`, `docker login`). Shipping a
-bundled key would be:
-
-1. **Extractable** from every binary (`strings pinax | grep jina_`).
-2. **Shared** - Jina's 500 RPM quota is account-wide, so every user
-   would collide with every other user.
-3. **Against Jina's ToS**, which forbids redistributing API keys.
-4. **Impossible to rotate** without breaking every existing install.
-
-One env var, once, is a fair trade.
+A key shipped inside Pinax could be extracted from the binary. Every user would
+share its limits, and replacing it would break every existing install.
 
 ### At runtime
 
