@@ -1,0 +1,280 @@
+[
+  {
+    "docs": "google-uuid-1-6-0",
+    "query": "parse a UUID from a string and get an error if it is invalid",
+    "want": [
+      "https://pkg.go.dev/github.com/google/uuid@v1.6.0"
+    ],
+    "set": "go",
+    "sections": [
+      "func Parse"
+    ]
+  },
+  {
+    "docs": "google-uuid-1-6-0",
+    "query": "generate a time ordered version 7 uuid",
+    "want": [
+      "https://pkg.go.dev/github.com/google/uuid@v1.6.0"
+    ],
+    "set": "go",
+    "sections": [
+      "func NewV7"
+    ]
+  },
+  {
+    "docs": "google-uuid-1-6-0",
+    "query": "deterministic uuid from a namespace and name",
+    "want": [
+      "https://pkg.go.dev/github.com/google/uuid@v1.6.0"
+    ],
+    "set": "go",
+    "sections": [
+      "func NewSHA1",
+      "func NewMD5",
+      "func NewHash"
+    ]
+  },
+  {
+    "docs": "google-uuid-1-6-0",
+    "query": "store a nullable uuid in a database column",
+    "want": [
+      "https://pkg.go.dev/github.com/google/uuid@v1.6.0"
+    ],
+    "set": "go",
+    "sections": [
+      "type NullUUID"
+    ]
+  },
+  {
+    "docs": "burntsushi-toml-1-6-0",
+    "query": "decode a TOML file into a struct",
+    "want": [
+      "https://pkg.go.dev/github.com/BurntSushi/toml@v1.6.0"
+    ],
+    "set": "go",
+    "sections": [
+      "func DecodeFile",
+      "func Decode"
+    ]
+  },
+  {
+    "docs": "burntsushi-toml-1-6-0",
+    "query": "find keys in the toml document that were not decoded",
+    "want": [
+      "https://pkg.go.dev/github.com/BurntSushi/toml@v1.6.0"
+    ],
+    "set": "go",
+    "sections": [
+      "func MetaData.Undecoded",
+      "Example (strictDecoding)"
+    ]
+  },
+  {
+    "docs": "burntsushi-toml-1-6-0",
+    "query": "change the indentation when encoding toml",
+    "want": [
+      "https://pkg.go.dev/github.com/BurntSushi/toml@v1.6.0"
+    ],
+    "set": "go",
+    "sections": [
+      "type Encoder"
+    ]
+  },
+  {
+    "docs": "burntsushi-toml-1-6-0",
+    "query": "show line and position of a toml syntax error",
+    "want": [
+      "https://pkg.go.dev/github.com/BurntSushi/toml@v1.6.0"
+    ],
+    "set": "go",
+    "sections": [
+      "func ParseError.ErrorWithPosition",
+      "type ParseError",
+      "func ParseError.ErrorWithUsage"
+    ]
+  },
+  {
+    "docs": "lithammer-fuzzysearch-1-1-8",
+    "query": "fuzzy match ignoring case ranked by distance",
+    "want": [
+      "https://pkg.go.dev/github.com/lithammer/fuzzysearch@v1.1.8/fuzzy"
+    ],
+    "set": "go",
+    "sections": [
+      "func RankMatchFold",
+      "func RankFindFold"
+    ]
+  },
+  {
+    "docs": "lithammer-fuzzysearch-1-1-8",
+    "query": "levenshtein distance between two strings",
+    "want": [
+      "https://pkg.go.dev/github.com/lithammer/fuzzysearch@v1.1.8/fuzzy"
+    ],
+    "set": "go",
+    "sections": [
+      "func LevenshteinDistance"
+    ]
+  },
+  {
+    "docs": "lithammer-fuzzysearch-1-1-8",
+    "query": "find all words in a list that fuzzy match",
+    "want": [
+      "https://pkg.go.dev/github.com/lithammer/fuzzysearch@v1.1.8/fuzzy"
+    ],
+    "set": "go",
+    "sections": [
+      "func Find",
+      "func FindFold",
+      "func RankFind"
+    ]
+  },
+  {
+    "docs": "mark3labs-mcp-go-0-48-0",
+    "query": "serve an mcp server over stdio",
+    "want": [
+      "https://pkg.go.dev/github.com/mark3labs/mcp-go@v0.48.0/server"
+    ],
+    "set": "go",
+    "sections": [
+      "func ServeStdio"
+    ]
+  },
+  {
+    "docs": "mark3labs-mcp-go-0-48-0",
+    "query": "create an mcp server with a name and version",
+    "want": [
+      "https://pkg.go.dev/github.com/mark3labs/mcp-go@v0.48.0/server"
+    ],
+    "set": "go",
+    "sections": [
+      "func NewMCPServer"
+    ]
+  },
+  {
+    "docs": "mark3labs-mcp-go-0-48-0",
+    "query": "mark a tool parameter as required",
+    "want": [
+      "https://pkg.go.dev/github.com/mark3labs/mcp-go@v0.48.0/mcp"
+    ],
+    "set": "go",
+    "sections": [
+      "func Required"
+    ]
+  },
+  {
+    "docs": "mark3labs-mcp-go-0-48-0",
+    "query": "return an error result from a tool call",
+    "want": [
+      "https://pkg.go.dev/github.com/mark3labs/mcp-go@v0.48.0/mcp"
+    ],
+    "set": "go",
+    "sections": [
+      "func NewToolResultError",
+      "func NewToolResultErrorFromErr"
+    ]
+  },
+  {
+    "docs": "mark3labs-mcp-go-0-48-0",
+    "query": "connect a client to an mcp server started as a subprocess",
+    "want": [
+      "https://pkg.go.dev/github.com/mark3labs/mcp-go@v0.48.0/client"
+    ],
+    "set": "go",
+    "sections": [
+      "func NewStdioMCPClient",
+      "func NewStdioMCPClientWithOptions"
+    ]
+  },
+  {
+    "docs": "golang-org-x-net-0-64-0",
+    "query": "parse an HTML document into a tree of nodes",
+    "want": [
+      "https://pkg.go.dev/golang.org/x/net@v0.64.0/html"
+    ],
+    "set": "go",
+    "sections": [
+      "func Parse"
+    ]
+  },
+  {
+    "docs": "golang-org-x-net-0-64-0",
+    "query": "tokenize html without building a tree",
+    "want": [
+      "https://pkg.go.dev/golang.org/x/net@v0.64.0/html"
+    ],
+    "set": "go",
+    "sections": [
+      "type Tokenizer",
+      "func NewTokenizer"
+    ]
+  },
+  {
+    "docs": "golang-org-x-net-0-64-0",
+    "query": "get the registrable domain of a hostname",
+    "want": [
+      "https://pkg.go.dev/golang.org/x/net@v0.64.0/publicsuffix"
+    ],
+    "set": "go",
+    "sections": [
+      "func EffectiveTLDPlusOne"
+    ]
+  },
+  {
+    "docs": "golang-org-x-net-0-64-0",
+    "query": "limit the number of simultaneous connections on a listener",
+    "want": [
+      "https://pkg.go.dev/golang.org/x/net@v0.64.0/netutil"
+    ],
+    "set": "go",
+    "sections": [
+      "func LimitListener"
+    ]
+  },
+  {
+    "docs": "golang-org-x-net-0-64-0",
+    "query": "serve http2 without tls",
+    "want": [
+      "https://pkg.go.dev/golang.org/x/net@v0.64.0/http2/h2c"
+    ],
+    "set": "go",
+    "sections": [
+      "func NewHandler"
+    ]
+  },
+  {
+    "docs": "modernc-org-sqlite-1-34-1",
+    "query": "set busy_timeout pragma in the sqlite connection string",
+    "want": [
+      "https://pkg.go.dev/modernc.org/sqlite@v1.34.1"
+    ],
+    "set": "go",
+    "sections": [
+      "func Driver.Open"
+    ]
+  },
+  {
+    "docs": "modernc-org-sqlite-1-34-1",
+    "query": "register a custom scalar function in sqlite",
+    "want": [
+      "https://pkg.go.dev/modernc.org/sqlite@v1.34.1"
+    ],
+    "set": "go",
+    "sections": [
+      "func RegisterScalarFunction",
+      "func RegisterDeterministicScalarFunction",
+      "func MustRegisterScalarFunction"
+    ]
+  },
+  {
+    "docs": "modernc-org-sqlite-1-34-1",
+    "query": "open a sqlite database from an embedded file system",
+    "want": [
+      "https://pkg.go.dev/modernc.org/sqlite@v1.34.1/vfs"
+    ],
+    "set": "go",
+    "sections": [
+      "func New"
+    ]
+  }
+]

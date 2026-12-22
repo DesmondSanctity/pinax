@@ -318,7 +318,7 @@ func (d *Deps) SearchPages(_ context.Context, req mcp.CallToolRequest) (*mcp.Cal
 		return mcp.NewToolResultError(err.Error()), nil
 	}
 	note := d.ensureText(map[string]*manifest.Manifest{m.Name: m})
-	hits, _ := d.searchOne(m, q, limit, false)
+	hits, _ := d.searchOne(m, q, limit, nil)
 	return searchResult(hits, note)
 }
 
@@ -351,11 +351,12 @@ func searchResult(hits []SearchHit, note string) (*mcp.CallToolResult, error) {
 }
 
 // searchOne searches page text when m has a text index, then falls back to
-// ranking titles and URLs, and finally to substring/fuzzy matching. When tag is
-// true the returned hits carry the manifest name in their Docs field. byText
-// reports whether the hits came from the text index.
-func (d *Deps) searchOne(m *manifest.Manifest, q string, limit int, tag bool) (hits []SearchHit, byText bool) {
-	hits = textSearch(m, q, limit)
+// ranking titles and URLs, and finally to substring/fuzzy matching. When it is
+// one of several sites being searched, across is not nil and the returned hits
+// carry the manifest name in their Docs field. byText reports whether the hits
+// came from the text index.
+func (d *Deps) searchOne(m *manifest.Manifest, q string, limit int, across *fulltext.Rarity) (hits []SearchHit, byText bool) {
+	hits = textSearch(m, q, limit, across)
 	byText = len(hits) > 0
 	if !byText {
 		hits = d.bm25Search(m, q, limit)
@@ -369,7 +370,7 @@ func (d *Deps) searchOne(m *manifest.Manifest, q string, limit int, tag bool) (h
 			hits = append(hits, SearchHit{URL: p.URL, Title: p.Title, Section: p.Section})
 		}
 	}
-	if tag {
+	if across != nil {
 		for i := range hits {
 			hits[i].Docs = m.Name
 		}
@@ -379,8 +380,14 @@ func (d *Deps) searchOne(m *manifest.Manifest, q string, limit int, tag bool) (h
 
 // textSearch returns nil when m has no text index, or it can't be read, so the
 // caller can fall back to searching titles.
-func textSearch(m *manifest.Manifest, q string, limit int) []SearchHit {
-	found, err := fulltext.Search(m.Name, q, limit)
+func textSearch(m *manifest.Manifest, q string, limit int, across *fulltext.Rarity) []SearchHit {
+	var found []fulltext.Hit
+	var err error
+	if across != nil {
+		found, err = across.Search(m.Name, limit)
+	} else {
+		found, err = fulltext.Search(m.Name, q, limit)
+	}
 	if err != nil {
 		return nil
 	}
@@ -396,10 +403,12 @@ func textSearch(m *manifest.Manifest, q string, limit int) []SearchHit {
 // those sites is interleaved with the merged list instead.
 func (d *Deps) searchAcross(all map[string]*manifest.Manifest, q string, limit int) []SearchHit {
 	perDoc := max(limit, 5)
+	names := sortedNames(all)
+	across := fulltext.NewRarity(names, q)
 	var merged []SearchHit
 	var others [][]SearchHit
-	for _, n := range sortedNames(all) {
-		hits, byText := d.searchOne(all[n], q, perDoc, true)
+	for _, n := range names {
+		hits, byText := d.searchOne(all[n], q, perDoc, across)
 		if byText {
 			merged = append(merged, hits...)
 		} else {
