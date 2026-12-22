@@ -12,7 +12,7 @@
 
 > Turn any documentation site into a local MCP server in under a minute.
 
-**Live site:** [pinax.dev](https://pinax.dev)
+**Live site:** [pinax.dev](https://pinax.dev) · **What's new:** [changelog](CHANGELOG.md)
 
 <p align="center">
   <img src="assets/demo.gif" alt="Pinax demo — banner, list indexed docs, serve MCP over HTTP" width="800">
